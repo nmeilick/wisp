@@ -1,0 +1,49 @@
+open-attach to-server text {"type":"open","stream":"attach","session":"dev/db","attach":{"role":"writer","cols":100,"rows":30,"end_on_close":true},"frames":["mode"]}
+open-events to-server text {"type":"open","stream":"events","events":{"group":"dev","sections":["activity"],"since":"e1.42"}}
+resize to-server text {"type":"resize","cols":80,"rows":24}
+acquire to-server text {"type":"acquire","id":7,"force":true,"label":"laptop"}
+release to-server text {"type":"release","id":8}
+mark to-server text {"type":"mark","id":9,"label":"step 1"}
+redraw to-server text {"type":"redraw"}
+ping to-server text {"type":"ping","id":3}
+close to-server text {"type":"close"}
+state to-server text {"type":"state","tty":{"canonical":true,"echo":false},"title":"vim"}
+exit-bridge to-server text {"type":"exit","code":0}
+push to-server text {"type":"push","topic":"status","data":{"ready":true}}
+call to-server text {"type":"call","topic":"ask","id":1,"timeout_ms":5000,"data":"may I?"}
+reply to-server text {"type":"reply","reply_to":4,"data":"yes"}
+emit to-server text {"type":"emit","topic":"key","data":1}
+ready to-client text {"type":"ready","client":"_caaaaaaaaaaaaaaaa","role":"viewer","session":{"id":"_saaaaaaaaaaaaaaab","number":2,"name":"build","created":"2026-12-08T10:30:00.123456Z"}}
+end to-client text {"type":"end","reason":"error","error":{"class":"not_found","code":"no_session","message":"no session matches \"x\""}}
+reset to-client text {"type":"reset","cols":80,"rows":24,"offset":1024,"seq":77,"redraw":512,"resync":true}
+resized to-client text {"type":"resize","cols":100,"rows":30,"seq":78}
+writer to-client text {"type":"writer","change":"taken","writer":{"id":"_cbbbbbbbbbbbbbbbb","label":"desk"}}
+mode to-client text {"type":"mode","alt_screen":true,"hidden_input":true,"modes":{"bracketed_paste":true,"mouse":"any"}}
+marked to-client text {"type":"mark","label":"step 1","offset":2048,"at":"2026-12-08T10:30:00.123456Z"}
+exit to-client text {"type":"exit","signal":"SIGTERM","ended_by":"stop"}
+error to-client text {"type":"error","id":7,"error":{"class":"conflict","code":"busy","message":"another client writes"}}
+pong to-client text {"type":"pong","id":3}
+stop to-client text {"type":"stop","reason":"idle","force":true}
+upsert to-client text {"type":"upsert","cursor":"e1.43","id":"_saaaaaaaaaaaaaaab","sections":["activity"],"session":{"id":"_saaaaaaaaaaaaaaab","number":2,"activity":{"seq":80,"start_seq":0,"input_seq":3,"resize_seq":0,"offset":4096,"last_output":"2026-12-08T10:30:00.123456Z"}}}
+gone to-client text {"type":"gone","cursor":"e1.44","id":"_saaaaaaaaaaaaaaab","reason":"removed"}
+happened to-client text {"type":"happened","cursor":"e1.45","id":"_saaaaaaaaaaaaaaab","kind":"command","at":"2026-12-08T10:30:00.123456Z","command":{"n":5,"line":"make","exit":0,"start_seq":70,"end_seq":79,"started":"2026-12-08T10:30:00.123456Z","ended":"2026-12-08T10:30:00.123456Z","duration_ms":0,"head":"ok\n"}}
+synced to-client text {"type":"synced","cursor":"e1.45"}
+resync to-client text {"type":"resync","missed":12}
+group to-client text {"type":"group","displays":1,"controllers":2,"keyboard":"_cbbbbbbbbbbbbbbbb"}
+dropped to-client text {"type":"dropped","count":3}
+output to-client binary 0168690d0a
+output-ts to-client binary 810006621cd3133c4078
+input to-server binary 0203
+input-ts to-client binary 820006621cd3133c406c730d
+redraw-ts to-client binary 830006621cd3133c401b5b48
+open-feed to-server text {"type":"open","stream":"feed","session":"bridge1","feed":{"grace_ms":30000}}
+mode-tty to-client text {"type":"mode","hidden_input":true,"tty":{"canonical":true,"echo":false},"modes":{}}
+marked-program to-client text {"type":"mark","label":"deploy","offset":4096,"at":"2026-12-08T10:30:00.123456Z","source":"program"}
+command-end to-client text {"type":"command","phase":"end","n":5,"exit":0,"offset":8192,"at":"2026-12-08T10:30:00.123456Z"}
+output-offset to-client binary 4100000000000003e878
+output-ts-offset to-client binary c10006621cd3133c4000000000000003e878
+respawn to-client text {"type":"respawn","seq":90,"offset":2048,"session":{"id":"_saaaaaaaaaaaaaaab"}}
+open-attach-respawn to-server text {"type":"open","stream":"attach","session":"build","attach":{"role":"preview","respawn":true}}
+gap to-client text {"type":"gap","from":1000,"to":5000,"output":true,"at":"2026-12-08T10:30:00.123456Z"}
+acquire-no-boxes to-server text {"type":"acquire","id":4,"require_no_boxes":true}
+acquire-colors to-server text {"type":"acquire","id":5,"colors":{"fg":"#dcd7ba","bg":"#1f1f28"}}

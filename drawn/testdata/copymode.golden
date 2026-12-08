@@ -1,0 +1,34 @@
+== search ERROR
+036 deploy step ok
+037 deploy step ok
+038 deploy step failed: error 38 (see error log)
+039 deploy step ok
+040 deploy step ok
+041 deploy step ok
+042 deploy step ok
+043 deploy step ok
+044 deploy step ok
+045 deploy step failed: error 45 (see error log)
+046 deploy step ok
+047 deploy step ok
+048 deploy step ok
+049 deploy step ok
+  COPY  /ERROR   14 of 14                                                                        Enter keep · Esc leave
+ #1 api                                                                                                     Ctrl-q menu
+== n n
+036 deploy step ok
+037 deploy step ok
+038 deploy step failed: error 38 (see error log)
+039 deploy step ok
+040 deploy step ok
+041 deploy step ok
+042 deploy step ok
+043 deploy step ok
+044 deploy step ok
+045 deploy step failed: error 45 (see error log)
+046 deploy step ok
+047 deploy step ok
+048 deploy step ok
+049 deploy step ok
+  COPY  /ERROR  12 of 14                                                n/N older/newer · y copy · / search · Esc leave
+ #1 api                                                                                                     Ctrl-q menu

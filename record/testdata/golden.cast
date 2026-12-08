@@ -1,0 +1,8 @@
+{"version":2,"width":80,"height":24,"timestamp":1700000000,"env":{"TERM":"xterm-256color"}}
+[0.000000,"o","$ echo \"hi\"\r\n"]
+[0.250000,"i","\u001b[A\t"]
+[0.500000,"o","bad:\ufffd split:"]
+[0.600000,"o","€!"]
+[1.500000,"r","100x30"]
+[2.123456,"m","build done"]
+[4.000000,"o","\ufffd\ufffd"]

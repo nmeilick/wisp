@@ -1,0 +1,6 @@
+/spike/
+/bin/
+/dist/
+*.test
+/.env
+/Makefile.local

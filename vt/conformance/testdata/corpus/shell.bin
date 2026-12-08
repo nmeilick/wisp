@@ -1,0 +1,174 @@
+]2;shell in ~/src]7;file://host/home/user/src]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bresult done
+]133;C]8;id=0;https://example.com/warning\build]8;;\	beta
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bitem delta
+]133;C]8;id=1;https://example.com/0x7f\pending]8;;\	deploy
+]8;id=1;https://example.com/result\deploy]8;;\	main.go
+]8;id=1;https://example.com/alpha\deploy]8;;\	gamma
+]8;id=1;https://example.com/item\0x7f]8;;\	docs
+typofixed
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bsrc done
+]133;C]8;id=2;https://example.com/debug\deploy]8;;\	alpha
+]8;id=2;https://example.com/warning\1234]8;;\	pending
+progress 10%progress 50%progress 100%
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bpending deploy
+]133;C]8;id=3;https://example.com/delta\debug]8;;\	src
+]8;id=3;https://example.com/pending\target]8;;\	delta
+]8;id=3;https://example.com/alpha\build]8;;\	result
+]8;id=3;https://example.com/test\0x7f]8;;\	build
+]8;id=3;https://example.com/0x7f\warning]8;;\	test
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bvalue item
+]133;Cprogress 10%progress 50%progress 100%
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;B0x7f lib
+]133;C]8;id=5;https://example.com/beta\test]8;;\	value
+]8;id=5;https://example.com/target\error]8;;\	value
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bvalue result
+]133;C]8;id=6;https://example.com/result\1234]8;;\	README.md
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bdone 0x7f
+]133;C]8;id=7;https://example.com/1234\alpha]8;;\	release
+]8;id=7;https://example.com/warning\vendor]8;;\	result
+]8;id=7;https://example.com/lib\alpha]8;;\	README.md
+]8;id=7;https://example.com/lib\test]8;;\	docs
+]8;id=7;https://example.com/1234\done]8;;\	target
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Btarget 1234
+]133;C]8;id=8;https://example.com/README.md\build]8;;\	src
+]8;id=8;https://example.com/pending\docs]8;;\	ok
+]8;id=8;https://example.com/alpha\item]8;;\	build
+]8;id=8;https://example.com/error\warning]8;;\	test
+]8;id=8;https://example.com/value\1234]8;;\	beta
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bbuild result
+]133;C]8;id=9;https://example.com/value\0x7f]8;;\	lib
+]8;id=9;https://example.com/test\result]8;;\	value
+]8;id=9;https://example.com/gamma\deploy]8;;\	config.toml
+]8;id=9;https://example.com/release\done]8;;\	lib
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bdone done
+]133;C]8;id=10;https://example.com/release\item]8;;\	docs
+]8;id=10;https://example.com/gamma\result]8;;\	main.go
+]8;id=10;https://example.com/0x7f\vendor]8;;\	vendor
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bwarning pending
+]133;C]8;id=11;https://example.com/result\alpha]8;;\	release
+]8;id=11;https://example.com/beta\config.toml]8;;\	delta
+]8;id=11;https://example.com/release\pending]8;;\	README.md
+]8;id=11;https://example.com/alpha\error]8;;\	README.md
+]8;id=11;https://example.com/main.go\vendor]8;;\	test
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bdocs gamma
+]133;C]8;id=12;https://example.com/deploy\warning]8;;\	delta
+]8;id=12;https://example.com/done\error]8;;\	test
+]8;id=12;https://example.com/0x7f\main.go]8;;\	target
+]8;id=12;https://example.com/gamma\debug]8;;\	build
+]8;id=12;https://example.com/item\test]8;;\	config.toml
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bdelta src
+]133;C]8;id=13;https://example.com/pending\build]8;;\	main.go
+]8;id=13;https://example.com/done\item]8;;\	result
+]8;id=13;https://example.com/release\result]8;;\	result
+]8;id=13;https://example.com/build\config.toml]8;;\	lib
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bmain.go debug
+]133;C]8;id=14;https://example.com/vendor\error]8;;\	ok
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bvendor warning
+]133;C]8;id=15;https://example.com/debug\vendor]8;;\	deploy
+]8;id=15;https://example.com/debug\test]8;;\	README.md
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bconfig.toml target
+]133;C]8;id=16;https://example.com/pending\result]8;;\	deploy
+]8;id=16;https://example.com/done\test]8;;\	error
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Btarget ok
+]133;C]8;id=17;https://example.com/vendor\deploy]8;;\	error
+]8;id=17;https://example.com/warning\ok]8;;\	docs
+]8;id=17;https://example.com/done\src]8;;\	test
+]8;id=17;https://example.com/deploy\beta]8;;\	pending
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Balpha target
+]133;C]8;id=18;https://example.com/beta\build]8;;\	ok
+]8;id=18;https://example.com/vendor\vendor]8;;\	docs
+]8;id=18;https://example.com/vendor\main.go]8;;\	ok
+]8;id=18;https://example.com/src\release]8;;\	delta
+]8;id=18;https://example.com/1234\test]8;;\	1234
+progress 10%progress 50%progress 100%
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Btarget alpha
+]133;C]8;id=19;https://example.com/vendor\target]8;;\	lib
+]8;id=19;https://example.com/build\0x7f]8;;\	deploy
+progress 10%progress 50%progress 100%
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bitem vendor
+]133;C]8;id=20;https://example.com/item\beta]8;;\	alpha
+]8;id=20;https://example.com/delta\build]8;;\	config.toml
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bok value
+]133;C]8;id=21;https://example.com/alpha\0x7f]8;;\	beta
+]8;id=21;https://example.com/alpha\src]8;;\	alpha
+]8;id=21;https://example.com/error\value]8;;\	error
+]8;id=21;https://example.com/0x7f\debug]8;;\	main.go
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;B1234 release
+]133;C]8;id=22;https://example.com/0x7f\alpha]8;;\	target
+progress 10%progress 50%progress 100%
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Brelease delta
+]133;C]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bbeta 1234
+]133;C]8;id=24;https://example.com/value\docs]8;;\	item
+]8;id=24;https://example.com/item\warning]8;;\	config.toml
+]8;id=24;https://example.com/README.md\deploy]8;;\	docs
+]8;id=24;https://example.com/config.toml\error]8;;\	test
+progress 10%progress 50%progress 100%
+typofixed
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Btest error
+]133;C]8;id=25;https://example.com/gamma\delta]8;;\	deploy
+typofixed
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bresult build
+]133;C]8;id=26;https://example.com/item\gamma]8;;\	config.toml
+]8;id=26;https://example.com/test\target]8;;\	item
+]8;id=26;https://example.com/error\result]8;;\	README.md
+progress 10%progress 50%progress 100%
+]133;D;2]133;A[32muser@host[0m:[34m~/src[0m$ ]133;B0x7f 0x7f
+]133;C]8;id=27;https://example.com/0x7f\pending]8;;\	0x7f
+]8;id=27;https://example.com/main.go\docs]8;;\	warning
+typofixed
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bdocs vendor
+]133;C]8;id=28;https://example.com/error\target]8;;\	0x7f
+]8;id=28;https://example.com/ok\src]8;;\	main.go
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bdeploy item
+]133;C]8;id=29;https://example.com/done\delta]8;;\	result
+]8;id=29;https://example.com/config.toml\ok]8;;\	target
+]8;id=29;https://example.com/result\build]8;;\	config.toml
+typofixed
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bbuild result
+]133;C]8;id=30;https://example.com/beta\pending]8;;\	build
+]8;id=30;https://example.com/delta\target]8;;\	delta
+]8;id=30;https://example.com/target\deploy]8;;\	docs
+]8;id=30;https://example.com/config.toml\debug]8;;\	warning
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Btarget src
+]133;C]8;id=31;https://example.com/done\value]8;;\	deploy
+]8;id=31;https://example.com/target\result]8;;\	target
+]8;id=31;https://example.com/item\delta]8;;\	src
+]8;id=31;https://example.com/target\ok]8;;\	debug
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;B1234 lib
+]133;C]8;id=32;https://example.com/target\config.toml]8;;\	docs
+]8;id=32;https://example.com/main.go\test]8;;\	0x7f
+]8;id=32;https://example.com/0x7f\build]8;;\	README.md
+]8;id=32;https://example.com/release\vendor]8;;\	lib
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bbeta item
+]133;C]8;id=33;https://example.com/docs\pending]8;;\	delta
+]8;id=33;https://example.com/beta\delta]8;;\	test
+]8;id=33;https://example.com/gamma\value]8;;\	docs
+]8;id=33;https://example.com/target\0x7f]8;;\	1234
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bdelta docs
+]133;C]8;id=34;https://example.com/config.toml\lib]8;;\	release
+]8;id=34;https://example.com/lib\config.toml]8;;\	docs
+]8;id=34;https://example.com/0x7f\debug]8;;\	deploy
+]8;id=34;https://example.com/result\README.md]8;;\	target
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bvendor error
+]133;C]8;id=35;https://example.com/release\test]8;;\	0x7f
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bsrc target
+]133;C]8;id=36;https://example.com/item\deploy]8;;\	release
+]8;id=36;https://example.com/main.go\target]8;;\	gamma
+]8;id=36;https://example.com/alpha\target]8;;\	build
+]8;id=36;https://example.com/build\gamma]8;;\	delta
+]8;id=36;https://example.com/0x7f\deploy]8;;\	warning
+typofixed
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bmain.go src
+]133;C]8;id=37;https://example.com/debug\error]8;;\	release
+]8;id=37;https://example.com/value\gamma]8;;\	release
+]8;id=37;https://example.com/result\alpha]8;;\	error
+]8;id=37;https://example.com/gamma\1234]8;;\	1234
+]8;id=37;https://example.com/config.toml\alpha]8;;\	build
+typofixed
+]133;D;1]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bvendor delta
+]133;C]8;id=38;https://example.com/lib\error]8;;\	README.md
+]8;id=38;https://example.com/result\1234]8;;\	release
+]133;D;0]133;A[32muser@host[0m:[34m~/src[0m$ ]133;Bok warning
+]133;C]8;id=39;https://example.com/result\config.toml]8;;\	pending
+]8;id=39;https://example.com/release\1234]8;;\	beta
+]133;D;1]133;A$ 

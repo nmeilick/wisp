@@ -1,0 +1,66 @@
+== overview 120
+ overview · 5 sessions                                                            arrows move · Enter switch · Esc back
+┏ #1 api  PROD ━━━━━━━━━━━━━━━ running ┓╭ #2 build ────────────────── failed 1 ╮╭ #3 web ───────────────────── running ╮
+┃$ systemctl status api                ┃│go build ./...                        ││listening on :8080                    │
+┃Active: active (running)              ┃│main.go:3: undefined: x               ││GET / 200                             │
+┃$                                     ┃│make: *** Error 1                     ││GET /health 200                       │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┃                                      ┃│                                      ││                                      │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛╰──────────────────────────────────────╯╰──────────────────────────────────────╯
+╭ #4 vault ───────────────── password? ╮╭ #5 top ───────────────────── running ╮
+│                                      ││top - 12:00 up 3 days                 │
+│                                      ││Tasks: 211                            │
+│                                      ││                                      │
+│                                      ││  PID USER  %CPU                      │
+│                                      ││    1 root   0.0                      │
+│                                      ││                                      │
+│            • input masked            ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││footer                                │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+╰──────────────────────────────────────╯╰──────────────────────────────────────╯
+ ▌ PROD  ▏ #1 api   ! #4 password?                                                                          Ctrl-q menu
+== after Right
+ overview · 5 sessions                                                            arrows move · Enter switch · Esc back
+╭ #1 api  PROD ─────────────── running ╮┏ #2 build ━━━━━━━━━━━━━━━━━━ failed 1 ┓╭ #3 web ───────────────────── running ╮
+│$ systemctl status api                │┃go build ./...                        ┃│listening on :8080                    │
+│Active: active (running)              │┃main.go:3: undefined: x               ┃│GET / 200                             │
+│$                                     │┃make: *** Error 1                     ┃│GET /health 200                       │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+│                                      │┃                                      ┃│                                      │
+╰──────────────────────────────────────╯┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛╰──────────────────────────────────────╯
+╭ #4 vault ───────────────── password? ╮╭ #5 top ───────────────────── running ╮
+│                                      ││top - 12:00 up 3 days                 │
+│                                      ││Tasks: 211                            │
+│                                      ││                                      │
+│                                      ││  PID USER  %CPU                      │
+│                                      ││    1 root   0.0                      │
+│                                      ││                                      │
+│            • input masked            ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││footer                                │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+╰──────────────────────────────────────╯╰──────────────────────────────────────╯
+ ▌ PROD  ▏ #1 api   ! #4 password?                                                                          Ctrl-q menu

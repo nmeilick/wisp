@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070b12" />
+    <title>wisp</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="wisp home">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="2.5" y="4.5" width="27" height="23" rx="6" stroke="currentColor" stroke-width="1.6"/>
+          <path class="brand-prompt" d="M8 12l4 4-4 4M15 20h7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">wisp</span>
+      </a>
+      <div class="top-actions">
+        <div class="connection" id="connection" data-state="connecting" role="status">
+          <span id="connection-label">Connecting</span>
+        </div>
+        <label class="search">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="search" type="search" placeholder="Filter sessions" autocomplete="off" spellcheck="false" />
+          <kbd id="search-key">Ctrl K</kbd>
+        </label>
+        <select id="sort" aria-label="Sort sessions">
+          <option value="name">Name</option>
+          <option value="activity">Recent activity</option>
+          <option value="newest">Newest</option>
+          <option value="number">Number</option>
+        </select>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-head">
+        <h1>Sessions</h1>
+        <p class="subtitle" id="summary">Loading sessions…</p>
+      </div>
+
+      <section class="grid" id="grid" aria-label="Running sessions"></section>
+
+      <section class="empty" id="empty" hidden>
+        <h2>No running sessions</h2>
+        <p>Start one with <code>wisp run -- CMD</code>; it shows up here while it runs.</p>
+      </section>
+    </main>
+
+    <dialog class="login" id="login" aria-labelledby="login-title">
+      <form id="login-form" method="dialog">
+        <h2 id="login-title">Access token</h2>
+        <p id="login-text">This server needs an access token to show its sessions.</p>
+        <input id="login-token" type="password" autocomplete="off" spellcheck="false" placeholder="wtk_…" aria-label="Access token" required />
+        <p class="login-error" id="login-error" role="alert"></p>
+        <p class="login-note">The token stays in this browser tab and is forgotten when you close it.</p>
+        <div class="login-actions">
+          <button class="button primary" type="submit">Connect</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <template id="card-template">
+      <article class="card">
+        <div class="preview">
+          <canvas class="thumb" aria-hidden="true"></canvas>
+          <div class="preview-shade"></div>
+          <div class="preview-top">
+            <span class="session-id"></span>
+            <span class="session-size"></span>
+          </div>
+          <div class="preview-badges"></div>
+          <button class="takeover" type="button">
+            <span>Take over</span>
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 3h8v8M13 3L4 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="away-panel">
+            <p>Open in a separate window</p>
+            <div class="away-actions">
+              <button class="button small focus-window" type="button">Focus window</button>
+              <button class="button small ghost dock-window" type="button">Dock</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="title-row">
+            <h2 class="session-name"></h2>
+            <span class="state-chip"></span>
+          </div>
+          <p class="session-title"></p>
+          <p class="session-line"></p>
+          <div class="card-meta">
+            <span class="cwd"></span>
+            <span class="age"></span>
+            <span class="meta-spacer"></span>
+            <span class="activity"></span>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

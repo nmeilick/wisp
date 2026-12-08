@@ -1,0 +1,109 @@
+== card 80
+
+
+
+
+
+
+
+
+
+
+
+
+ ╭─ Ctrl-q ───────────────────────────────────────────────────────────────────╮
+ │ Session                Sessions                 View                       │
+ │ d  detach              !  next that needs you   /    search the scrollback │
+ │ w  take control        l  list sessions         Tab  overview of sessions  │
+ │ C  commands run here                            b    show or hide the bar  │
+ │ y  copy the screen                              ?    all keys              │
+ │ R  start recording                                                         │
+ │ m  drop a mark                                                             │
+ │ s  send Ctrl-q                                                             │
+ │ Space search · ? all keys · Esc close                                      │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ #1 api   ! #2 bell                                                 Ctrl-q menu
+== search bui 80
+
+
+
+
+
+
+
+
+
+
+
+ ╭─ Ctrl-q ───────────────────────────────────────────────────────────────────╮
+ │ ❯ bui                                                                    1 │
+ │▌ #2 build                                                            bell  │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ #1 api   ! #2 bell                                                 Ctrl-q menu
+== card 120
+
+
+
+
+
+
+
+
+
+
+
+
+                     ╭─ Ctrl-q ───────────────────────────────────────────────────────────────────╮
+                     │ Session                Sessions                 View                       │
+                     │ d  detach              !  next that needs you   /    search the scrollback │
+                     │ w  take control        l  list sessions         Tab  overview of sessions  │
+                     │ C  commands run here                            b    show or hide the bar  │
+                     │ y  copy the screen                              ?    all keys              │
+                     │ R  start recording                                                         │
+                     │ m  drop a mark                                                             │
+                     │ s  send Ctrl-q                                                             │
+                     │ Space search · ? all keys · Esc close                                      │
+                     ╰────────────────────────────────────────────────────────────────────────────╯
+ #1 api   ! #2 bell                                                                                         Ctrl-q menu
+== search bui 120
+
+
+
+
+
+
+
+
+
+
+
+                     ╭─ Ctrl-q ───────────────────────────────────────────────────────────────────╮
+                     │ ❯ bui                                                                    1 │
+                     │▌ #2 build                                                            bell  │
+                     │                                                                            │
+                     │                                                                            │
+                     │                                                                            │
+                     │                                                                            │
+                     │                                                                            │
+                     │                                                                            │
+                     │                                                                            │
+                     │                                                                            │
+                     ╰────────────────────────────────────────────────────────────────────────────╯
+ #1 api   ! #2 bell                                                                                         Ctrl-q menu
+== strip 40x8
+
+
+
+
+
+
+
+ d detach  ? help  Esc
