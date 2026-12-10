@@ -554,7 +554,7 @@ func (v *view) startExtension(e Extension, builtin bool) (*extension, error) {
 	switch {
 	case builtin:
 	case v.o.launcher != nil:
-		cfg.Launcher = v.o.launcher
+		cfg.Launcher, cfg.Budget = v.o.launcher, launcherBudget
 	case v.o.Group != "":
 		cfg.Group, cfg.Keyboard, cfg.NoTopics = v.o.Group, !e.local, e.local
 	default:
@@ -580,6 +580,11 @@ func (v *view) startExtension(e Extension, builtin bool) (*extension, error) {
 	}()
 	return x, nil
 }
+
+// launcherBudget is the time budget of the built-in launcher's callbacks. The default of 50 ms counts wall time, so a
+// busy machine or a garbage collection stops callbacks that take a millisecond, and three such stops disable the
+// launcher, which ends it; the launcher is wisp's own code and needs that guard less than a group's extensions do.
+var launcherBudget = lua.Budget{Time: 500 * time.Millisecond}
 
 // extensionDisabled tells the host and the person that an extension was disabled. The runtime calls it from its own
 // goroutine or its watchdog's, which the view's goroutine may be waiting on, so it hands over and never blocks.

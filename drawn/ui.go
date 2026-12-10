@@ -78,6 +78,14 @@ func (u *extUI) Place(member string, p lua.Placement) error {
 		if !api.ID(member).Valid(api.KindSession) {
 			return fmt.Errorf("no session %q", member)
 		}
+		// It shows one session at a time: a placement replaces the one before, even one the script lost track of,
+		// as when the time budget stopped a callback after its place and before it noted what it placed.
+		for m := range v.places {
+			if m != member {
+				delete(v.places, m)
+				delete(v.memberIDs, m)
+			}
+		}
 		v.memberIDs[member] = api.ID(member)
 	}
 	if _, ok := v.memberIDs[member]; !ok {

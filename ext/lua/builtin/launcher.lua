@@ -348,7 +348,10 @@ local function syncPlace()
   if not tooSmall() then
     if st.mode == "view" then
       s = currentSession()
-      if s and not s.self then want = {id = s.id, watch = "view"} end
+      if s and not s.self then
+        local _, rows = window()
+        want = {id = s.id, watch = "view", row = 1, rows = rows}
+      end
     elseif hasPreview() then
       s = shownSession(current())
       if s and not s.self then
@@ -367,12 +370,11 @@ local function syncPlace()
     preview_timer = nil
     return
   end
+  -- A session taller than its place shows its last rows: the bottom is
+  -- where a shell's prompt or a program's input usually is.
   local function place()
-    if want.watch == "view" then
-      wisp.place(want.id, {col = 1, row = 1, cols = "100%", rows = "100%"}, {resize = "keep", watch = "view"})
-    else
-      wisp.place(want.id, {col = 1, row = want.row, cols = "100%", rows = want.rows}, {resize = "keep", watch = "preview"})
-    end
+    local last = "last:" .. math.min(want.rows, 1000)
+    wisp.place(want.id, {col = 1, row = want.row, cols = "100%", rows = want.rows}, {resize = "keep", rows = last})
     st.preview = want
   end
   -- The list waits for the cursor to rest, so scrolling opens no streams.

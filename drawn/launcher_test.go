@@ -167,3 +167,46 @@ func TestLauncherStartEntryAttaches(t *testing.T) {
 		t.Fatalf("started %q; the other session got %q", got, other.typedNow())
 	}
 }
+
+// A session taller than the preview shows its last rows there, and in the viewer when it is taller than the window:
+// the bottom is where a prompt or a program's input usually is.
+func TestLauncherPreviewShowsTheBottom(t *testing.T) {
+	f := newFixture(t)
+	b := f.bridge(api.Spec{Name: "tall", Cols: 60, Rows: 30})
+	var out strings.Builder
+	for i := 1; i <= 30; i++ {
+		fmt.Fprintf(&out, "ROW %02d", i)
+		if i < 30 {
+			out.WriteString("\r\n")
+		}
+	}
+	b.print(out.String())
+	m := newMemTerm(t, 60, 20)
+	go func() { _, _ = Launch(ctxT(t), f.svc, m, LaunchOptions{}) }()
+	s := m.waitText("ROW 30")
+	if strings.Contains(s, "ROW 01") {
+		t.Fatalf("the preview shows the top of the session:\n%s", s)
+	}
+	m.typeKeys("\r")
+	s = m.waitScreen("the viewer", func(s string) bool { return strings.Contains(s, "Esc back") })
+	if !strings.Contains(s, "ROW 30") || strings.Contains(s, "ROW 01") {
+		t.Fatalf("the viewer does not show the bottom of the session:\n%s", s)
+	}
+}
+
+// The launcher shows one session at a time: a placement replaces the one before, so a session the script lost track
+// of, as when the time budget stopped a callback right after it placed one, stays behind no later preview.
+func TestLauncherPlacementReplacesTheOneBefore(t *testing.T) {
+	v := &view{o: Options{launcher: &launcherHost{}}, memberIDs: map[string]api.ID{},
+		places: map[string]lua.Placement{}, wake: make(chan struct{}, 1)}
+	u := &extUI{v: v}
+	a, b := "_saaaaaaaaaaaaaaaa", "_sbbbbbbbbbbbbbbbb"
+	for _, id := range []string{a, b} {
+		if err := u.Place(id, lua.Placement{LastRows: 10}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, ok := v.places[b]; !ok || len(v.places) != 1 || len(v.memberIDs) != 1 {
+		t.Fatalf("placed %v, members %v; want only %s", v.places, v.memberIDs, b)
+	}
+}

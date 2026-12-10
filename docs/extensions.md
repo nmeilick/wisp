@@ -811,7 +811,8 @@ it.
 The global table `launcher` exists only in the built-in launcher (`launcher.lua`); other extensions do not have it. It
 lists every session and group, acts on them, and hands the terminal to attaches. In the launcher, `wisp.bind` takes any
 key and `"*"`, a paste reaches the window's `"*"` binding, `wisp.place` and `wisp.unplace` also take a session number
-(to preview it), and an action named `daemon_event` runs, without an event table, whenever any session changes.
+(to preview it), a placement replaces the session placed before, an action named `daemon_event` runs, without an event
+table, whenever any session changes, and each callback may run for 500 ms of wall time instead of 50 ms.
 
 `launcher.info` is a table: `only` (the one session number the launcher shows, with `attach -r`), `last_detached` (the
 number of the session this terminal last detached from), `no_keys`, `detach_key`, `max_name` (the longest name, 64),

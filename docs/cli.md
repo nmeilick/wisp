@@ -23,7 +23,9 @@ To get help:
 A bare `wisp` in a terminal opens the launcher, a full-screen list of sessions to attach to. In a script or a pipe a bare
 `wisp` is a usage error. In the launcher, `n` starts a shell and attaches to it, and `s` does the same for an id or group
 of the start file. When an attached program ends, the launcher shows its list again, with the session marked as ended and
-its last screen in the preview; an attach outside the launcher ends with the program's exit code instead.
+its last screen in the preview; an attach outside the launcher ends with the program's exit code instead. The preview,
+and the viewer that Enter opens, show a session that is taller than the space they have from its last rows that hold
+text or the cursor, where a prompt or a program's input usually is.
 
 ## Contents
 
