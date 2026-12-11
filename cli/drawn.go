@@ -185,10 +185,7 @@ func (a *app) drawnOptions(cmd *cobra.Command, f *attachFlags, cfg *fileConfig) 
 	default:
 		return o, usage("[attach] motion %q: expected auto or off", o.Motion)
 	}
-	o.History = f.history
-	if o.History == 0 {
-		o.History = cfg.Attach.History
-	}
+	o.History = f.historyRows(cmd, cfg)
 	if term, ok := a.osTermFor(); ok {
 		o.Pager = a.pager(term)
 	}

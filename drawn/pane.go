@@ -34,7 +34,8 @@ type pane struct {
 
 	canvas *compose.Canvas
 	seq    uint64
-	mirror bool // placed with rows = "last:N": a picture of its last rows that takes no clicks and keeps its size
+	cursor api.Cursor // the cursor of the last picture put on the canvas; it can change without a seq
+	mirror bool       // placed with rows = "last:N": a picture of its last rows that takes no clicks and keeps its size
 	info   replica.Info
 	layer  *compose.Layer
 	ctx    context.Context // the pane's life
@@ -98,9 +99,10 @@ func (p *pane) refresh() bool {
 	if err != nil {
 		return false
 	}
-	changed := in.Seq != p.seq || in.Ended != p.info.Ended || in.Gone != p.info.Gone
+	moved := in.Cursor != p.cursor
+	changed := in.Seq != p.seq || moved || in.Ended != p.info.Ended || in.Gone != p.info.Gone
 	p.info = in
-	if in.Seq == p.seq && p.canvas != nil && !changedSize(p.canvas, in) {
+	if in.Seq == p.seq && !moved && p.canvas != nil && !changedSize(p.canvas, in) {
 		return changed
 	}
 	scr, err := p.rep.Screen(api.ViewSpec{Format: api.FormatGrid})
@@ -111,7 +113,7 @@ func (p *pane) refresh() bool {
 	if err != nil {
 		return changed
 	}
-	p.canvas, p.seq = c, in.Seq
+	p.canvas, p.seq, p.cursor = c, in.Seq, in.Cursor
 	p.layer.Source = c
 	return true
 }

@@ -258,6 +258,23 @@ func TestConfigPrecedence(t *testing.T) {
 	}
 }
 
+func TestAttachHistoryDefaultAndConfigZero(t *testing.T) {
+	h := newHarness(t)
+	if show := h.run("config", "show").stdout; !strings.Contains(show, "\nattach.history = 10000\n") {
+		t.Fatalf("the default history is not in config show:\n%s", show)
+	}
+	cfgDir := filepath.Join(h.dir, "config", "wisp")
+	if err := os.MkdirAll(cfgDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cfgDir, "config.toml"), []byte("[attach]\nhistory = 0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if show := h.run("config", "show").stdout; !strings.Contains(show, "\nattach.history = 0\n") {
+		t.Fatalf("an explicit zero does not override the default:\n%s", show)
+	}
+}
+
 func TestWaitOutcomes(t *testing.T) {
 	h := newHarness(t)
 	sc := h.start("w")

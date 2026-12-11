@@ -20,6 +20,10 @@ import (
 	"github.com/nmeilick/wisp/internal/endpoint"
 )
 
+// defaultAttachHistory is how many rows of a session an attach writes into the terminal's scrollback, so the
+// terminal's own scroll keys keep working. A config file's [attach] history overrides it, including with 0.
+const defaultAttachHistory = 10000
+
 // fileConfig is the config file, config.toml in the user's config directory. Only the CLI reads it.
 type fileConfig struct {
 	Run    runConfig        `toml:"run"`
@@ -122,7 +126,7 @@ const configTemplate = `# wisp configuration. Precedence: command-line flags, th
 # background_notify = false   # drawn: also send a desktop notification then
 # filter_queries = false   # strip terminal queries from the output
 # on_slow = "resync"       # resync, end, or retain when this terminal reads too slowly
-# history = 0              # rows of history to write before the screen
+# history = 10000          # rows of history to write before the screen (0: none)
 # theme = "auto"           # drawn: the look of the bar, menus, and boxes: auto, dark, light, or mono
 # colors = "auto"          # drawn: the colors this terminal shows: auto, truecolor, 256, 16, or mono
 # glyphs = "unicode"       # drawn: unicode, ascii, or nerd (Nerd Font icons)
@@ -182,7 +186,7 @@ func (a *app) config(cmd *cobra.Command) (*fileConfig, error) {
 }
 
 func loadConfig(path string, off, explicit bool) (*fileConfig, error) {
-	cfg := &fileConfig{}
+	cfg := &fileConfig{Attach: attachConfig{History: defaultAttachHistory}}
 	if off || path == "" {
 		return cfg, nil
 	}

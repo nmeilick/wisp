@@ -82,6 +82,8 @@ type Info struct {
 	Terminal api.TerminalInfo
 	// Mode is the picture's modes and line discipline, as a mode frame carries them.
 	Mode api.Mode
+	// Cursor is the picture's cursor. It can move without changing Seq.
+	Cursor api.Cursor
 	// Seq is the replica's seq; see the package documentation.
 	Seq uint64
 	// Offset is the session's output offset up to which the picture has applied the output.
@@ -390,8 +392,9 @@ func (r *Replica) Info() (Info, error) {
 	err := r.locked(func(t *term.Terminal) error {
 		ti := t.Info()
 		in = Info{
-			Terminal: ti.Terminal, Mode: t.Mode(), Seq: t.Seq(), Offset: r.offset, Ended: r.ended, Exit: r.exit,
-			Gone: r.gone, Resyncs: r.resyncs, Reconnects: r.reconnects, Entered: t.Entered(),
+			Terminal: ti.Terminal, Mode: t.Mode(), Cursor: t.Cursor(), Seq: t.Seq(), Offset: r.offset,
+			Ended: r.ended, Exit: r.exit, Gone: r.gone, Resyncs: r.resyncs, Reconnects: r.reconnects,
+			Entered: t.Entered(),
 		}
 		if r.ready.Session != nil {
 			in.Session = *r.ready.Session

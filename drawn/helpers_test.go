@@ -119,6 +119,17 @@ func (m *memTerm) resize(cols, rows int) {
 	m.resized <- struct{}{}
 }
 
+// cursor returns where the terminal's cursor is.
+func (m *memTerm) cursor() api.Cursor {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	scr, err := m.vt.Screen(api.ViewSpec{})
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	return scr.Cursor
+}
+
 // screen returns the plain text the terminal shows.
 func (m *memTerm) screen() string {
 	m.mu.Lock()

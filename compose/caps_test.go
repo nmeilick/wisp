@@ -62,6 +62,12 @@ func TestScanReplyTellsRepliesFromKeys(t *testing.T) {
 	}
 }
 
+func TestCapsQueryLeavesKittyKeyboardFlagsAlone(t *testing.T) {
+	if strings.Contains(CapsQuery, "\x1b[?u") {
+		t.Fatal("the capability query asks for the kitty keyboard flags")
+	}
+}
+
 func TestLearnUpgradesFromReplies(t *testing.T) {
 	learn := func(c Caps, replies ...string) Caps {
 		t.Helper()

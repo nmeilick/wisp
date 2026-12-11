@@ -18,6 +18,16 @@ import (
 )
 
 // attachFlags shape an attach, for attach itself and for run -a and respawn -a.
+// historyRows returns the history an attach writes before its screen: the flag when it was given, else the config.
+func (f *attachFlags) historyRows(cmd *cobra.Command, cfg *fileConfig) int {
+	if cmd != nil {
+		if flag := cmd.Flags().Lookup("history"); flag != nil && flag.Changed {
+			return f.history
+		}
+	}
+	return cfg.Attach.History
+}
+
 type attachFlags struct {
 	readOnly      bool
 	preview       bool
@@ -270,9 +280,9 @@ func (a *app) plainAttach(ctx context.Context, cmd *cobra.Command, s wisp.Sessio
 		}
 		escape = k
 	}
-	o := api.AttachOptions{Force: f.force, History: f.history, FilterQueries: f.filterQueries || cfg.Attach.FilterQueries}
-	if o.History == 0 {
-		o.History = cfg.Attach.History
+	o := api.AttachOptions{
+		Force: f.force, History: f.historyRows(cmd, cfg),
+		FilterQueries: f.filterQueries || cfg.Attach.FilterQueries,
 	}
 	switch slow := setting(f.onSlow, f.onSlow != "", "", cfg.Attach.OnSlow); slow {
 	case "":

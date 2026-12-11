@@ -159,7 +159,7 @@ otherwise.
 | `--label NAME` | string, default the terminal's name | What this writer calls itself. |
 | `--no-resize` | switch | Never resize the session to this terminal. |
 | `--no-detach` | switch | The detach key goes to the program while this attach writes. |
-| `--history N` | int, default 0 | First write the last N rows of history. |
+| `--history N` | int, default 10000 | First write the last N rows of history. |
 | `--filter-queries` | switch | Remove terminal queries from the output. |
 | `--on-slow MODE` | string, default `resync` | When this terminal reads too slowly: `resync` (skip to a fresh picture), `end` (end the attach), or `retain` (the server keeps what is unread up to its live retention, then skips to a fresh picture). |
 | `--quiet` | switch | Print no detach message. `attach` also takes `-q`. |
@@ -1303,7 +1303,7 @@ others may write. Unknown keys and bad values fail with the key's name; `wisp co
 | `[attach] assistant_pause` | string | `F12` | Drawn view of one session: the key that pauses and resumes the session's assistants, as above; `off` leaves the key to the program. |
 | `[attach] filter_queries` | bool | `false` | Strip terminal queries from the output. |
 | `[attach] on_slow` | string | `resync` | `resync`, `end`, or `retain` when your terminal reads too slowly (see `--on-slow`). |
-| `[attach] history` | int | `0` | Rows of history to write before the screen, 0 to 100000. |
+| `[attach] history` | int | `10000` | Rows of history to write before the screen, 0 to 100000; 0 writes none. |
 | `[attach] theme` | string | `auto` | Drawn view: the look of the bar, menus, panels, and box frames. `auto` follows your terminal's background (dark until it answers), `dark`, `light`, or `mono` (bold, underline, and inverse only; `NO_COLOR` does the same). Colors come down to what your terminal shows (24-bit, 256, or 16 colors). |
 | `[attach] colors` | string | `auto` | Drawn view: the colors your terminal shows, for the view and for the sessions' own colors, which are brought down to them: `auto` (from `TERM` and `COLORTERM`, raised when the terminal answers the view's query), `truecolor`, `256`, `16`, or `mono`. Over ssh `COLORTERM` often does not arrive; set `truecolor` here when your terminal has it. |
 | `[attach] glyphs` | string | `unicode` | Drawn view: `unicode`, `ascii` (frames of `+ - \|`), or `nerd` (Nerd Font icons, which your font must have). The drawn view takes box drawing and block elements as one cell wide; on a terminal set to draw East Asian ambiguous characters two cells wide (such as xterm's `-cjk_width` or VTE's ambiguous width set to wide), a row that holds them in a session's output shifts right until the next redraw. Use `ascii` there: it also shows box drawing and block elements in the sessions' output as `- \| + #`, and places the cursor anew after their other characters that are not plain ASCII. |

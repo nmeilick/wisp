@@ -152,6 +152,10 @@ func modeEqual(a, b api.Mode) bool {
 		(a.TTY == nil) == (b.TTY == nil) && (a.TTY == nil || *a.TTY == *b.TTY)
 }
 
+// Cursor returns where the cursor is and how it looks. A cursor move takes no sequence, so live views must compare
+// it themselves.
+func (t *Terminal) Cursor() api.Cursor { return t.cursor() }
+
 // cursor returns the cursor in API terms.
 func (t *Terminal) cursor() api.Cursor {
 	c := t.vt.Cursor()

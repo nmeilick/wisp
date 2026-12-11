@@ -94,11 +94,13 @@ type Caps struct {
 }
 
 // CapsQuery asks a terminal what it is and can do: its name and version (XTVERSION), whether it knows synchronized
-// output (DECRQM 2026), whether it speaks the kitty keyboard protocol, and its foreground and background colors (OSC
-// 10 and 11). The primary device attributes request comes last: every terminal answers it, and in order, so its
-// reply marks the end of the others. A view writes this once and never waits for the answers; see ScanReply and
-// Caps.Learn.
-const CapsQuery = "\x1b[>0q\x1b[?2026$p\x1b[?u\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b[c"
+// output (DECRQM 2026), and its foreground and background colors (OSC 10 and 11). The primary device attributes
+// request comes last: every terminal answers it, and in order, so its reply marks the end of the others. A view
+// writes this once and never waits for the answers; see ScanReply and Caps.Learn.
+//
+// It deliberately does not query the kitty keyboard flags. Kitty stops honoring its own scroll shortcuts after a
+// client reads that reply and then enables the protocol, so wisp only mirrors the session's flags when it has to.
+const CapsQuery = "\x1b[>0q\x1b[?2026$p\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b[c"
 
 // DetectCaps returns what the environment tells of the terminal (COLORTERM, NO_COLOR, TERM, TMUX), erring on the
 // side of less: a terminal that can do more says so when it answers CapsQuery.

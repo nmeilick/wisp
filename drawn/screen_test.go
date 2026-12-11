@@ -62,6 +62,22 @@ func TestNormalScreenWritesHistoryAndLeavingRowsIntoScrollback(t *testing.T) {
 	waitResult(t, done)
 }
 
+func TestCursorOnlyOutputMovesTheDrawnCursor(t *testing.T) {
+	f := newFixture(t)
+	b := f.bridge(api.Spec{Name: "edit", Cols: 20, Rows: 5})
+	m := newMemTerm(t, 20, 5)
+	done := attach(t, f.svc, m, Options{Session: "edit", Quiet: true, NoBar: true})
+	b.print("abc")
+	m.waitText("abc")
+	waitFor(t, "the cursor after the text", func() bool { return m.cursor().Col == 4 })
+	m.typeKeys("\x1b[D")
+	b.waitTyped("\x1b[D")
+	b.print("\x1b[D") // the program moves its cursor without changing any cell
+	waitFor(t, "the cursor after a cursor-only change", func() bool { return m.cursor().Col == 3 })
+	m.typeKeys("\x11d")
+	waitResult(t, done)
+}
+
 func TestSessionsPassBellNotificationsClipboardAndTitle(t *testing.T) {
 	f := newFixture(t)
 	b := f.bridge(api.Spec{Name: "fx", Policy: api.Policy{Clipboard: api.ClipboardAllow}})
