@@ -815,6 +815,10 @@ set of bell, notifications, clipboard writes, and links that never reach the ter
 session ended it, and the exit code a command should end with (`Code`). `HowSwitch` reports that the person asked for
 the launcher or for another session that needs them.
 
+`drawn.Launch` uses the alternate screen for its picker. A session opened from the picker follows the same
+`AltScreen` and `History` options as a direct attach. A group can place its front member across the whole area and
+still use native terminal scrollback. A split, a framed pane or a mirror uses the alternate screen.
+
 A host that keeps the menu off (`NoMenu`) can still promise that the detach key reaches the program: with `TapToSend`,
 two presses within `drawn.DoubleTapWindow` (400 ms) send the key to the session, and a single press detaches once the
 window has passed. Another key pressed inside the window detaches at once and is not sent.

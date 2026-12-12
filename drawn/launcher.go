@@ -172,7 +172,9 @@ func (h *launcherHost) Attach(ctx context.Context, ref string, r lua.AttachReque
 		o.Session = ref
 	}
 	o.Force, o.refuseBusy = r.Force, true
-	o.DetachKey, o.NoMenu, o.Quiet, o.AltScreen, o.onAlt = h.o.DetachKey, true, true, true, true
+	// Give the child the same screen choice as a direct attach. Staying on the launcher's alternate
+	// screen would leave the terminal's own page keys with no history to scroll.
+	o.DetachKey, o.NoMenu, o.Quiet, o.onAlt = h.o.DetachKey, true, true, o.AltScreen
 	if o.Pager == nil {
 		o.Pager = h.o.History
 	}
@@ -180,7 +182,7 @@ func (h *launcherHost) Attach(ctx context.Context, ref string, r lua.AttachReque
 		o.Logger = h.o.Logger
 	}
 	var res Result
-	err := h.onTerminal(ctx, true, func() error {
+	err := h.onTerminal(ctx, o.onAlt, func() error {
 		var err error
 		res, err = Attach(ctx, h.svc, h.con, o)
 		return err

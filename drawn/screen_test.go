@@ -62,6 +62,63 @@ func TestNormalScreenWritesHistoryAndLeavingRowsIntoScrollback(t *testing.T) {
 	waitResult(t, done)
 }
 
+func TestScrollbackHonorsWithheldLinks(t *testing.T) {
+	for _, withhold := range []Pass{0, PassLinks} {
+		f := newFixture(t)
+		b := f.bridge(api.Spec{Name: "links", Cols: 30, Rows: 5})
+		b.print("\x1b]8;;https://example.test/\x1b\\history\x1b]8;;\x1b\\\r\n" + strings.Repeat("row\r\n", 5) + "last")
+		m := newMemTerm(t, 30, 5)
+		done := attach(t, f.svc, m, Options{Session: "links", NoBar: true, Quiet: true, History: 8, Withhold: withhold,
+			Getenv: func(key string) string {
+				if key == "TERM" {
+					return "xterm-kitty"
+				}
+				return ""
+			}})
+		m.waitText("last")
+		m.typeKeys("\x11d")
+		waitResult(t, done)
+		if !strings.Contains(m.scrollback(), "history") || strings.Contains(m.output(), "https://example.test/") != (withhold == 0) {
+			t.Errorf("the history link did not follow Withhold=%d", withhold)
+		}
+	}
+}
+
+func TestLongHistoryIncludesNewestRows(t *testing.T) {
+	f := newFixture(t)
+	b := f.bridge(api.Spec{Name: "long", Cols: 28, Rows: 6})
+	b.print("first\r\n" + strings.Repeat("middle\r\n", api.MaxRows-1) + "newest\r\n" + strings.Repeat("visible\r\n", 5) + "end")
+	m := newMemTerm(t, 28, 6)
+	done := attach(t, f.svc, m, Options{Session: "long", History: api.MaxRows + 1, Quiet: true, NoBar: true})
+	m.waitText("end")
+	history := m.scrollback()
+	m.typeKeys("\x11d")
+	waitResult(t, done)
+	if !strings.Contains(history, "first\nmiddle") || !strings.Contains(history, "middle\nnewest\nvisible") {
+		t.Fatal("the terminal lost part of the history longer than one canvas")
+	}
+}
+
+func TestOnePlacedMemberKeepsTerminalHistory(t *testing.T) {
+	f := newFixture(t)
+	b := f.bridge(api.Spec{Group: "ops", Member: "logs", Cols: 40, Rows: 8})
+	b.print("older\r\n" + strings.Repeat("middle\r\n", 12) + "live")
+	m := newMemTerm(t, 40, 8)
+	src := `wisp.place("logs", {cols="100%",rows="100%"})
+local l = wisp.layer{anchor="top-right", cols=5,rows=1}
+l:draw(function(c) c:text(1,1,"READY") end)`
+	done := attach(t, f.svc, m, Options{Group: "ops", Front: "logs", History: 20, NoBar: true, Quiet: true,
+		Extensions: []Extension{{Name: "layout", Modules: []lua.Module{{Name: "layout", Source: src}}}}})
+	m.waitText("READY")
+	b.print("\r\n" + strings.Repeat("step\r\n", 10) + "last")
+	m.waitText("last")
+	if got := m.scrollback(); !strings.Contains(got, "older") || !strings.Contains(got, "live") || strings.Count(got, "READY") != 1 {
+		t.Fatalf("the terminal lost the placed member's history or saved the overlay:\n%s", got)
+	}
+	m.typeKeys("\x11d")
+	waitResult(t, done)
+}
+
 func TestCursorOnlyOutputMovesTheDrawnCursor(t *testing.T) {
 	f := newFixture(t)
 	b := f.bridge(api.Spec{Name: "edit", Cols: 20, Rows: 5})
@@ -74,6 +131,10 @@ func TestCursorOnlyOutputMovesTheDrawnCursor(t *testing.T) {
 	b.waitTyped("\x1b[D")
 	b.print("\x1b[D") // the program moves its cursor without changing any cell
 	waitFor(t, "the cursor after a cursor-only change", func() bool { return m.cursor().Col == 3 })
+	b.print("\x1b[?25l")
+	waitFor(t, "the cursor hidden", func() bool { return !m.cursor().Visible })
+	b.print("\x1b[?25h\x1b[C")
+	waitFor(t, "the cursor restored on the right", func() bool { c := m.cursor(); return c.Visible && c.Col == 4 })
 	m.typeKeys("\x11d")
 	waitResult(t, done)
 }

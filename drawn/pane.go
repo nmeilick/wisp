@@ -34,8 +34,7 @@ type pane struct {
 
 	canvas *compose.Canvas
 	seq    uint64
-	cursor api.Cursor // the cursor of the last picture put on the canvas; it can change without a seq
-	mirror bool       // placed with rows = "last:N": a picture of its last rows that takes no clicks and keeps its size
+	mirror bool // placed with rows = "last:N": a picture of its last rows that takes no clicks and keeps its size
 	info   replica.Info
 	layer  *compose.Layer
 	ctx    context.Context // the pane's life
@@ -93,29 +92,30 @@ func (p *pane) waitEnded(d time.Duration) {
 	}
 }
 
-// refresh takes the replica's picture when it changed; it reports whether it did.
-func (p *pane) refresh() bool {
+// refresh updates the cells only when the picture changes. The cursor moves independently.
+func (p *pane) refresh() {
 	in, err := p.rep.Info()
 	if err != nil {
-		return false
+		return
 	}
-	moved := in.Cursor != p.cursor
-	changed := in.Seq != p.seq || moved || in.Ended != p.info.Ended || in.Gone != p.info.Gone
 	p.info = in
-	if in.Seq == p.seq && !moved && p.canvas != nil && !changedSize(p.canvas, in) {
-		return changed
+	if in.Seq == p.seq && p.canvas != nil && !changedSize(p.canvas, in) {
+		p.canvas.SetScreenCursor(in.Cursor)
+		return
 	}
 	scr, err := p.rep.Screen(api.ViewSpec{Format: api.FormatGrid})
 	if err != nil {
-		return changed
+		return
 	}
 	c, err := compose.FromScreen(&scr)
 	if err != nil {
-		return changed
+		return
 	}
-	p.canvas, p.seq, p.cursor = c, in.Seq, in.Cursor
+	p.canvas, p.seq = c, scr.Seq
+	// The replica can switch screens between Info and Screen. Use the geometry of the cells we drew.
+	p.info.Terminal.Cols, p.info.Terminal.Rows = scr.Cols, scr.Rows
+	p.info.Terminal.AltScreen, p.info.Cursor = scr.AltScreen, scr.Cursor
 	p.layer.Source = c
-	return true
 }
 
 func changedSize(c *compose.Canvas, in replica.Info) bool {

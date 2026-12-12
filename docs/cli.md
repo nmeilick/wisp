@@ -27,6 +27,10 @@ its last screen in the preview; an attach outside the launcher ends with the pro
 and the viewer that Enter opens, show a session that is taller than the space they have from its last rows that hold
 text or the cursor, where a prompt or a program's input usually is.
 
+Press `a` to attach. As in `wisp attach`, a single full-size session uses the normal screen, so shortcuts such as
+Shift+PageUp and Shift+PageDown work in terminals that bind them to scrollback. Detaching returns to the launcher.
+The session's output remains in your terminal history after you quit. Set `[attach] alt_screen = true` to keep it out.
+
 ## Contents
 
 - [Basics](#basics): the server, global flags, session references, durations

@@ -19,16 +19,23 @@ func FromScreen(s *api.Screen) (*Canvas, error) {
 		return nil, errors.New("compose: the screen has no grid (take it with format grid)")
 	}
 	c := FromGrid(s.Grid, s.Cols, s.Rows)
-	cur := s.Cursor
-	if cur.Row >= 1 && cur.Col >= 1 && cur.Row <= c.rows && cur.Col <= c.cols {
-		shape := cur.Style
-		if shape == api.CursorBlock && cur.Blinking || shape == "" {
-			shape = ""
-		}
-		c.SetCursor(Cursor{X: cur.Col - 1, Y: cur.Row - 1, Placed: true, Visible: cur.Visible, Shape: shape,
-			Blinking: cur.Blinking})
-	}
+	c.SetScreenCursor(s.Cursor)
 	return c, nil
+}
+
+// SetScreenCursor applies a session cursor as FromScreen does, without replacing the canvas's cells.
+// A cursor outside the canvas clears the previous one.
+func (c *Canvas) SetScreenCursor(cur api.Cursor) {
+	if cur.Row < 1 || cur.Col < 1 || cur.Row > c.rows || cur.Col > c.cols {
+		c.SetCursor(Cursor{})
+		return
+	}
+	shape := cur.Style
+	if shape == api.CursorBlock && cur.Blinking {
+		shape = ""
+	}
+	c.SetCursor(Cursor{X: cur.Col - 1, Y: cur.Row - 1, Placed: true, Visible: cur.Visible, Shape: shape,
+		Blinking: cur.Blinking})
 }
 
 // FromGrid returns a canvas of cols by rows cells that holds the visible rows of g (rows 1 to rows) and their soft

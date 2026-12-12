@@ -13,6 +13,46 @@ import (
 	"github.com/nmeilick/wisp/ext/lua"
 )
 
+func TestLauncherAttachKeepsTerminalHistory(t *testing.T) {
+	f := newFixture(t)
+	b := f.bridge(api.Spec{Name: "count", Cols: 60, Rows: 12})
+	for i := 1; i <= 40; i++ {
+		b.print(fmt.Sprintf("Line %02d\r\n", i))
+	}
+	m := newMemTerm(t, 60, 12)
+	done := make(chan error, 1)
+	go func() {
+		_, err := Launch(ctxT(t), f.svc, m, LaunchOptions{Attach: Options{History: 40, NoBar: true}})
+		done <- err
+	}()
+	m.waitText("1 session")
+	m.typeKeys("a")
+	m.waitScreen("the attached counter", func(s string) bool {
+		return strings.Contains(s, "Line 40") && !strings.Contains(s, "1 session")
+	})
+	for i := 41; i <= 80; i++ {
+		b.print(fmt.Sprintf("Line %02d\r\n", i))
+	}
+	m.waitText("Line 80")
+	history := m.scrollback()
+	for i := 1; i <= 80; i++ {
+		if strings.Count(history, fmt.Sprintf("Line %02d", i)) != 1 {
+			t.Fatalf("line %d missing or duplicated in the terminal's history:\n%s", i, history)
+		}
+	}
+	m.typeKeys("\x11")
+	m.waitText("1 session")
+	m.typeKeys("q")
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the launcher did not quit")
+	}
+}
+
 func TestLauncherAttachesAndReturnsThenQuits(t *testing.T) {
 	f := newFixture(t)
 	b := f.bridge(api.Spec{Name: "web", Cols: 60, Rows: 14})
@@ -182,7 +222,20 @@ func TestLauncherPreviewShowsTheBottom(t *testing.T) {
 	}
 	b.print(out.String())
 	m := newMemTerm(t, 60, 20)
-	go func() { _, _ = Launch(ctxT(t), f.svc, m, LaunchOptions{}) }()
+	ctx, cancel := context.WithCancel(ctxT(t))
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = Launch(ctx, f.svc, m, LaunchOptions{})
+	}()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Error("the launcher did not stop")
+		}
+	})
 	s := m.waitText("ROW 30")
 	if strings.Contains(s, "ROW 01") {
 		t.Fatalf("the preview shows the top of the session:\n%s", s)

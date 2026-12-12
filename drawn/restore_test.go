@@ -17,6 +17,12 @@ import (
 func TestLeavingRestoresTheTerminal(t *testing.T) {
 	const shell = "one\r\ntwo\r\nthree\r\n$ wisp attach web\r\n"
 	shellRows := []string{"one", "two", "three", "$ wisp attach web"}
+	visit := func(m *memTerm, b *bridge) {
+		m.typeKeys("a")
+		m.waitScreen("the attached session", func(s string) bool { return strings.HasPrefix(s, "$") })
+		m.typeKeys("\x11")
+		m.waitText("1 session")
+	}
 	cases := []struct {
 		name    string
 		rows    int // the session's rows
@@ -54,13 +60,11 @@ func TestLeavingRestoresTheTerminal(t *testing.T) {
 			row: 2, top: "$"},
 		{name: "alternate screen", rows: 8, o: Options{AltScreen: true}, before: func(b *bridge) { b.print("$ ") },
 			row: 5, top: "one", pairs: 1, restore: true},
-		{name: "launcher", rows: 9, launch: true, ready: "1 session", before: func(b *bridge) { b.print("$ ") },
-			during: func(m *memTerm, b *bridge) {
-				m.typeKeys("a")
-				m.waitText("#1 web")
-				m.typeKeys("\x11") // back to the launcher
-				m.waitText("1 session")
-			},
+		{name: "launcher", rows: 9, launch: true, ready: "1 session",
+			before: func(b *bridge) { b.print("$ ") }, during: visit,
+			end: func(m *memTerm, b *bridge) { m.typeKeys("q") }, row: 2, top: "$", pairs: 2},
+		{name: "launcher with alternate screen", rows: 9, launch: true, o: Options{AltScreen: true}, ready: "1 session",
+			before: func(b *bridge) { b.print("$ ") }, during: visit,
 			end: func(m *memTerm, b *bridge) { m.typeKeys("q") }, row: 5, top: "one", pairs: 1, restore: true},
 	}
 	for _, tc := range cases {
@@ -78,7 +82,7 @@ func TestLeavingRestoresTheTerminal(t *testing.T) {
 			go func() {
 				var err error
 				if tc.launch {
-					_, err = Launch(ctx, f.svc, m, LaunchOptions{})
+					_, err = Launch(ctx, f.svc, m, LaunchOptions{Attach: tc.o})
 				} else {
 					tc.o.Session, tc.o.Quiet = "web", true
 					_, err = Attach(ctx, f.svc, m, tc.o)

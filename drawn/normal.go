@@ -32,12 +32,9 @@ func (v *view) wantAlt() (bool, string) {
 	if v.o.AltScreen || v.o.launcher != nil {
 		return true, ""
 	}
-	v.mu.Lock()
-	placed := len(v.places) > 0
-	v.mu.Unlock()
 	p := v.frontPane()
 	switch {
-	case placed || p == nil || p.info.Terminal.Cols == 0:
+	case v.customLayout || p == nil || p.info.Terminal.Cols == 0:
 		return true, ""
 	case p.info.Terminal.AltScreen:
 		return true, ""
@@ -104,49 +101,39 @@ func (v *view) takeLines() {
 		v.sbID = ""
 		return
 	}
+	changed := p.rep.Changed()
 	in, err := p.rep.Info()
 	if err != nil {
 		return
 	}
-	if p.id != v.sbID {
-		first := v.sbID == "" && !v.sbStarted
-		v.sbID, v.sbSeq, v.sbEntered, v.sbStarted = p.id, in.Seq, in.Entered, true
-		v.sbShape = [4]int{in.Terminal.Cols, in.Terminal.Rows, in.Resyncs, in.Reconnects}
-		if first && v.o.History > 0 && !in.Terminal.AltScreen {
-			scr, err := p.rep.Screen(api.ViewSpec{Format: api.FormatGrid, Scrollback: true})
-			if err == nil {
-				n := int(min(int64(v.o.History), in.Terminal.History))
-				v.pushRows(scr.Grid, n, in.Terminal.Cols)
-				v.sbSeq = scr.Seq
-			}
-		}
-		return
-	}
-	if in.Seq == v.sbSeq {
-		return
-	}
 	shape := [4]int{in.Terminal.Cols, in.Terminal.Rows, in.Resyncs, in.Reconnects}
-	if in.Terminal.AltScreen || shape != v.sbShape {
-		// A resize reflows the history and a rebuilt picture brings it anew: neither moved rows off the screen, so
-		// the count starts over from here.
-		v.sbSeq, v.sbEntered, v.sbShape = in.Seq, in.Entered, shape
-		return
-	}
-	n := int(in.Entered - v.sbEntered)
-	if held := int(in.Terminal.History); n > held {
-		// The history dropped some of them before this look.
-		v.lines.LeftOut(uint64(n - held))
-		n = held
-	}
-	if n > 0 {
-		scr, err := p.rep.Screen(api.ViewSpec{Format: api.FormatGrid, Scrollback: true,
-			Tail: min(n, maxPushRows) + in.Terminal.Rows})
-		if err != nil || scr.Seq != in.Seq {
-			return // more came meanwhile: the next look, which that change brings, takes it
+	var n int64
+	if p.id != v.sbID {
+		// Rows held while a split was visible belong to that session alone.
+		v.lines, v.sbWrapped = compose.Lines{}, false
+		if !v.sbStarted {
+			n = min(int64(v.o.History), in.Terminal.History)
 		}
-		v.pushRows(scr.Grid, n, in.Terminal.Cols)
+	} else if shape == v.sbShape {
+		// Resizes and rebuilds reflow the history. Only count rows that actually scrolled.
+		n = in.Entered - v.sbEntered
 	}
-	v.sbSeq, v.sbEntered = in.Seq, in.Entered
+	if n > 0 && !in.Terminal.AltScreen {
+		held := min(n, in.Terminal.History, maxPushRows)
+		scr, err := p.rep.Screen(api.ViewSpec{Format: api.FormatGrid, Scrollback: true, Tail: int(held) + in.Terminal.Rows})
+		if err != nil {
+			return
+		}
+		select {
+		case <-changed:
+			// A new picture arrived between reads. Its wake will retry from the same boundary.
+			return
+		default:
+		}
+		v.lines.LeftOut(uint64(n - held))
+		v.pushRows(scr.Grid, int(held), in.Terminal.Cols)
+	}
+	v.sbID, v.sbEntered, v.sbShape, v.sbStarted = p.id, in.Entered, shape, true
 }
 
 // pushRows holds the last n history rows of g (rows 0 and above it) for the scrollback.
@@ -154,21 +141,27 @@ func (v *view) pushRows(g *api.Grid, n, cols int) {
 	if g == nil || n <= 0 || cols <= 0 {
 		return
 	}
-	if n > maxPushRows {
-		v.lines.LeftOut(uint64(n - maxPushRows))
-		n = maxPushRows
-	}
 	part := &api.Grid{Styles: g.Styles, Colors: g.Colors, Reverse: g.Reverse}
-	for _, l := range g.Lines {
-		if l.Row <= 0 && l.Row > int64(-n) {
+	// A grid can hold much more history than a canvas can display. Translate each batch to
+	// canvas coordinates, keeping blank rows and soft wraps across the boundary.
+	lines := g.Lines
+	for n > 0 {
+		rows := min(n, api.MaxRows, max(1, compose.DefaultMaxLineCells/cols))
+		part.Lines = part.Lines[:0]
+		for len(lines) > 0 && lines[0].Row <= int64(rows-n) {
+			l := lines[0]
+			lines = lines[1:]
 			l.Row += int64(n)
-			part.Lines = append(part.Lines, l)
+			if l.Row > 0 {
+				part.Lines = append(part.Lines, l)
+			}
 		}
-	}
-	c := compose.FromGrid(part, cols, n)
-	for y := range n {
-		v.lines.Push(c.Row(y), c.Wrapped(y), v.sbWrapped)
-		v.sbWrapped = c.Wrapped(y)
+		c := compose.FromGrid(part, cols, rows)
+		for y := range rows {
+			v.lines.Push(c.Row(y), c.Wrapped(y), v.sbWrapped)
+			v.sbWrapped = c.Wrapped(y)
+		}
+		n -= rows
 	}
 }
 

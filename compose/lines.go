@@ -51,12 +51,16 @@ func (l *Lines) Len() int { return len(l.rows) }
 // session wrapped it into the next row, continues that it continues the row pushed before it.
 func (l *Lines) Push(cells []Cell, wrapped, continues bool) {
 	cols := min(len(cells), api.MaxCols)
-	row := append([]Cell(nil), cells[:cols]...)
+	// Keep the width for reflow, but don't retain a full-width allocation for a short line.
+	end := cols
+	for end > 0 && cells[end-1] == (Cell{}) {
+		end--
+	}
+	row := append([]Cell(nil), cells[:end]...)
 	for i := range row {
 		row[i].Text, row[i].Own = cleanGrapheme(row[i].Text), false
 	}
 	repairRow(row)
-	end := len(row)
 	for end > 0 && row[end-1] == (Cell{}) {
 		end--
 	}
@@ -114,6 +118,7 @@ func (l *Lines) trim(keep int) {
 	if n == 0 {
 		return
 	}
+	clear(l.rows[:n])
 	l.rows = l.rows[n-1:]
 	l.rows[0] = Line{gap: gone}
 	l.held++
@@ -156,6 +161,7 @@ func (l *Lines) drop(n int) {
 	for _, r := range l.rows[:n] {
 		l.held -= len(r.Cells) + 1
 	}
+	clear(l.rows[:n])
 	l.rows = l.rows[n:]
 	if len(l.rows) == 0 {
 		l.rows = nil

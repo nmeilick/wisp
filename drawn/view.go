@@ -128,19 +128,19 @@ type view struct {
 	gateLayer *surface // the layer that had the keys at the last frame
 	personAt  time.Time
 
-	normal     bool // drawing on the terminal's normal screen
-	screenSet  bool // the screen to draw on was chosen
-	handedOver bool // the terminal was handed to another program and taken back
-	altSaved   bool // the view went to the alternate screen from its picture on the normal screen
-	altWhy     string
-	lines      compose.Lines // rows that left the session's screen, for the terminal's scrollback
-	sbID       api.ID
-	sbSeq      uint64
-	sbEntered  int64
-	sbStarted  bool
-	sbWrapped  bool
-	sbShape    [4]int // the session's size, resyncs, and reconnects at the last look
-	lastFrame  *compose.Canvas
+	customLayout bool // the last layout shows something other than the front member filling the area
+	normal       bool // drawing on the terminal's normal screen
+	screenSet    bool // the screen to draw on was chosen
+	handedOver   bool // the terminal was handed to another program and taken back
+	altSaved     bool // the view went to the alternate screen from its picture on the normal screen
+	altWhy       string
+	lines        compose.Lines // rows that left the session's screen, for the terminal's scrollback
+	sbID         api.ID
+	sbEntered    int64
+	sbStarted    bool
+	sbWrapped    bool
+	sbShape      [4]int // the session's size, resyncs, and reconnects at the last look
+	lastFrame    *compose.Canvas
 
 	caps        compose.Caps   // what the terminal shows
 	theme       *compose.Theme // the look that follows from caps and Options.Theme and Glyphs
@@ -657,7 +657,7 @@ func (v *view) paneFor(id api.ID, member string) (*pane, error) {
 		return p, nil
 	}
 	history := 0
-	if v.o.Group == "" && v.o.launcher == nil {
+	if v.o.launcher == nil && member == v.front && !v.sbStarted {
 		history = v.o.History
 	}
 	p, err := openPane(v.ctx, v.svc.Session(id), member, history, v.log, v.o.ReconnectFor, v.wakeUp)
@@ -790,6 +790,7 @@ func (v *view) setSize(cols, rows int) {
 	if v.comp == nil {
 		v.comp = compose.New(cols, rows)
 		v.scr = compose.NewScreen(cols, rows)
+		v.scr.NoLinks = v.o.Withhold&PassLinks != 0
 		v.scr.SetCaps(v.caps)
 		v.comp.Add(v.barLayer)
 		v.comp.Add(v.lineLayer)

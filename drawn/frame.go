@@ -481,6 +481,11 @@ func (v *view) placePanes(places map[string]lua.Placement, dirty, hold bool) boo
 			}()
 		}
 	}
+	// Choose the screen from this frame's layout. An extension may already be placing the next one.
+	// Explicitly placing one member across the whole area keeps its continuous scrollback.
+	pl, front := places[v.front]
+	v.customLayout = len(places) > 0 && (len(places) != 1 || !front || pl.Frame || pl.LastRows > 0 || pl.Resize == "keep" ||
+		v.placedRect(pl, true) != v.area)
 	if len(places) == 0 {
 		show(v.front, lua.Placement{}, false)
 	} else {
