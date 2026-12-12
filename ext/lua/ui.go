@@ -5,7 +5,7 @@ import "github.com/nmeilick/wisp/ext"
 // UI is the drawn view for a Lua extension. The runtime calls its methods on the script's goroutine.
 // The view may ask the runtime to draw or deliver input from any goroutine.
 type UI interface {
-	ext.View
+	ext.UI
 	// PassKey sends a key to the focused member, never to a box.
 	PassKey(key string) error
 	// CustomBoxFrames tells the view whether the extension draws box frames itself.

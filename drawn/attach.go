@@ -80,8 +80,8 @@ type Options struct {
 	// Colors overrides the color tier the view takes the terminal to show, for what it draws and for the sessions'
 	// own colors: "truecolor", "256", "16", or "mono"; empty means what the environment and the terminal say.
 	Colors string
-	// Motion is "auto" (the default: small movements of the view's own layers unless the link is measured to be
-	// slow) or "off".
+	// Motion controls built-in movements and native extension animations. "auto" (the default) follows
+	// terminal speed. "off" shows the final state immediately.
 	Motion string
 	// ProdEnv lists the values of a session's "env" meta key that mark it as production: the bar always shows it
 	// with a colored edge and badge, keys are held for a moment after they move into it, and boxes over it wait to be

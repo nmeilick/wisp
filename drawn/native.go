@@ -30,11 +30,11 @@ type viewRuntime interface {
 
 // Embed only the shared interface so that even a type assertion cannot reach Lua's PassKey.
 type nativeView struct {
-	ext.View
-	request func()
+	ext.UI
+	n *nativeExtension
 }
 
-func (u *nativeView) Redraw() { u.request() }
+func (u *nativeView) Redraw() { u.n.request() }
 
 type nativeExtension struct {
 	ui      *extUI
@@ -52,7 +52,7 @@ func (n *nativeExtension) request() {
 func (v *view) startNative(x *extension, start ext.Native) (*extension, error) {
 	n := &nativeExtension{ui: &extUI{v: v, x: x}}
 	n.pending.Store(true)
-	cb, err := start(v.ctx, &nativeView{View: n.ui, request: n.request})
+	cb, err := start(v.ctx, &nativeView{UI: n.ui, n: n})
 	if err != nil {
 		return nil, fmt.Errorf("drawn: starting %q: %w", x.name, err)
 	}

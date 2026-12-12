@@ -28,6 +28,9 @@ type Layer struct {
 	Faded bool
 	// Tint, when not the default color, becomes the background of every cell with the default background.
 	Tint api.Color
+	// Transparency dissolves cells in a stable pattern, from opaque (0) to hidden (255).
+	// A partly visible layer keeps its entire hit rectangle so clicks cannot fall through its gaps.
+	Transparency uint8
 
 	seq uint64
 }
@@ -90,7 +93,7 @@ func (c *Compositor) sort() {
 
 // visible returns the part of l on the screen; empty when l is hidden.
 func (c *Compositor) visible(l *Layer) Rect {
-	if l.Hidden {
+	if l.Hidden || l.Transparency == 255 {
 		return Rect{}
 	}
 	cols, rows := c.frame.Size()
@@ -113,7 +116,7 @@ func (c *Compositor) Compose() (*Canvas, error) {
 			src = l.Source
 		}
 		from := Point{X: l.Offset.X + area.X - l.Rect.X, Y: l.Offset.Y + area.Y - l.Rect.Y}
-		if err := f.place(src, area, from, &c.scratch, c.adjuster(l)); err != nil {
+		if err := f.place(src, area, from, &c.scratch, c.adjuster(l), l.Transparency); err != nil {
 			return nil, err
 		}
 		c.wraps(l, src, area, from)

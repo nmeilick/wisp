@@ -65,7 +65,10 @@ func spanAt(spans []spanRect, x, y int) int {
 }
 
 // tones turns the tone words extensions use into styles of the view's theme. Unknown words are ignored.
-type tones struct{ theme *compose.Theme }
+type tones struct {
+	theme *compose.Theme
+	rgb   bool
+}
 
 func (t *tones) style(tone, state string) api.Style {
 	var st api.Style
@@ -74,7 +77,21 @@ func (t *tones) style(tone, state string) api.Style {
 		th = compose.NewTheme(compose.ThemeDark, compose.GlyphsUnicode, compose.Caps{Colors: compose.Colors16})
 	}
 	for w := range strings.SplitSeq(tone, "+") {
-		switch w = strings.TrimSpace(w); w {
+		w = strings.TrimSpace(w)
+		if t.rgb && th.Mode != compose.ThemeMono {
+			color, background := strings.CutPrefix(w, "bg:")
+			if len(color) == 7 && color[0] == '#' {
+				if c, err := api.ParseColor(color); err == nil {
+					if background {
+						st.Bg = c
+					} else {
+						st.Fg = c
+					}
+				}
+				continue
+			}
+		}
+		switch w {
 		case "dim":
 			st.Faint = true
 		case "bold":

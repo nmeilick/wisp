@@ -1,8 +1,22 @@
 package ext
 
+import "github.com/nmeilick/wisp/ext/anim"
+
 // View is one extension's part of a drawn terminal. Choose positive IDs for up to 64 open bands and layers.
 // IDs are private to the extension and may be reused after Close. Only Redraw may be called outside a callback.
 type View interface {
+	UI
+
+	// Animate plays a clip on an open band or layer. A new clip replaces the previous one.
+	// An empty clip cancels it, as does closing the surface. Each sample invalidates that surface.
+	Animate(id int, clip anim.Clip) error
+	// SetOpacity dissolves a layer from invisible (0) to opaque (1). Overshoot is clamped.
+	// This is visual only. Close the layer to release its keyboard focus.
+	SetOpacity(id int, opacity float64) error
+}
+
+// UI describes the layout and drawing operations shared by native and scripted extensions.
+type UI interface {
 	// Window returns the size of the whole terminal window.
 	Window() (cols, rows int)
 	// Area returns the part of the window left for sessions after the bands, 1-based.
@@ -34,7 +48,8 @@ type View interface {
 }
 
 // Canvas is the drawing surface of one band, layer, or box frame during one Draw call. Rows and columns count from 1;
-// drawing outside the canvas is clipped.
+// drawing outside the canvas is clipped. Native extensions may include "#rrggbb" for a foreground
+// and "bg:#rrggbb" for a background among a tone's words, for example "bold+#68e2c3".
 type Canvas interface {
 	// Size returns the canvas size in cells.
 	Size() (cols, rows int)

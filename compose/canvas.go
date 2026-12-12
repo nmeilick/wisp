@@ -373,13 +373,13 @@ func (c *Canvas) Blit(src Source, from Rect, at Point) error {
 	}
 	start := Point{X: from.X + clipped.X - area.X, Y: from.Y + clipped.Y - area.Y}
 	var scratch []Cell
-	return c.place(src, clipped, start, &scratch, nil)
+	return c.place(src, clipped, start, &scratch, nil, 0)
 }
 
 // place copies src's cells into area, which lies within c: the source cell at from lands at the area's top left, and
 // cells of the area the source does not cover become blanks. A wide character split by the area's edges, in the source
 // or underneath, becomes a blank. adjust, when not nil, returns each cell as it is to be put.
-func (c *Canvas) place(src Source, area Rect, from Point, scratch *[]Cell, adjust func(Cell) Cell) error {
+func (c *Canvas) place(src Source, area Rect, from Point, scratch *[]Cell, adjust func(Cell) Cell, transparency uint8) error {
 	scols, srows := src.Size()
 	have := Rect{X: from.X, Y: from.Y, Cols: area.Cols, Rows: area.Rows}.Intersect(Rect{Cols: scols, Rows: srows})
 	var buf []Cell
@@ -395,10 +395,10 @@ func (c *Canvas) place(src Source, area Rect, from Point, scratch *[]Cell, adjus
 	end := area.X + area.Cols
 	for i := range area.Rows {
 		row := c.row(area.Y + i)
-		if area.X > 0 && row[area.X-1].Width == Wide {
+		if transparency == 0 && area.X > 0 && row[area.X-1].Width == Wide {
 			row[area.X-1] = row[area.X-1].blank()
 		}
-		if end < c.cols && row[end].Width == Tail {
+		if transparency == 0 && end < c.cols && row[end].Width == Tail {
 			row[end] = row[end].blank()
 		}
 		sy := from.Y + i
@@ -411,6 +411,15 @@ func (c *Canvas) place(src Source, area Rect, from Point, scratch *[]Cell, adjus
 					cell = cell.blank()
 				}
 			}
+			if transparency != 0 {
+				x := area.X + j
+				if cell.Width == Tail {
+					x--
+				} // dissolve both halves of a wide glyph together
+				if dissolve(x, area.Y+i) < transparency {
+					continue
+				}
+			}
 			if adjust != nil {
 				cell = adjust(cell)
 			}
@@ -419,6 +428,17 @@ func (c *Canvas) place(src Source, area Rect, from Point, scratch *[]Cell, adjus
 		repairRow(row)
 	}
 	return nil
+}
+
+// dissolve returns an 8x8 Bayer threshold anchored to the screen. Moving a layer
+// leaves the pattern still, and successive frames reveal cells without flicker.
+func dissolve(x, y int) uint8 {
+	var rank uint8
+	for range 3 {
+		rank = rank*4 + uint8(2*((x^y)&1)+(y&1))
+		x, y = x>>1, y>>1
+	}
+	return rank*4 + 2
 }
 
 // ToASCII replaces the characters in r that are not plain ASCII with ASCII look-alikes, for a terminal that cannot

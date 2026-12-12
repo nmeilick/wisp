@@ -46,6 +46,7 @@ func (v *view) frame() error {
 		v.switchFront(want)
 	}
 	v.updateNative()
+	v.advanceAnimations(now)
 	v.mu.Lock()
 	closed := v.closed
 	v.closed = nil
@@ -325,6 +326,8 @@ func (v *view) placeSurface(s *surface, r compose.Rect, z int) {
 		s.dirty = true
 	}
 	s.layer.Rect, s.layer.Z, s.rect = r, z, r
+	// Mouse routing follows the last painted frame until this layout takes effect.
+	s.layer.Transparency = s.transparency
 	if !slices.Contains(v.comp.Layers(), s.layer) {
 		v.comp.Add(s.layer)
 	}
@@ -537,6 +540,7 @@ func (v *view) drawSurfaces() {
 	for _, s := range todo {
 		c := compose.NewCanvas(s.rect.Cols, s.rect.Rows)
 		lc := &extCanvas{c: c, tones: v.tones()}
+		_, lc.tones.rgb = s.ext.rt.(*nativeExtension)
 		if err := s.ext.rt.Draw(v.ctx, s.id, lc); err != nil {
 			v.log.Debug("an extension's draw failed", "extension", s.ext.name, "err", err)
 		}
@@ -741,10 +745,12 @@ func (v *view) drawFrame(x *clientBox, c *compose.Canvas) {
 	}
 	v.mu.Unlock()
 	if drawer != nil {
+		_, lc.tones.rgb = drawer.rt.(*nativeExtension)
 		if ok, err := drawer.rt.DrawBoxFrame(v.ctx, lc, info); ok && err == nil {
 			return
 		}
 	}
+	lc.tones.rgb = false
 	if v.boxExt == nil {
 		builtin, err := v.newExtension("box", []lua.Module{{Name: "box", Source: lua.BoxSource()}}, true)
 		if err != nil {

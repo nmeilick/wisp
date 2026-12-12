@@ -76,11 +76,12 @@ type view struct {
 	placing      *extension // its callback placed members; Redraw at its end lets framed panes resize
 	wake         chan struct{}
 
-	notes  chan note
-	exts   []*extension
-	native []*nativeExtension
-	boxExt *extension
-	extWG  sync.WaitGroup
+	notes         chan note
+	exts          []*extension
+	native        []*nativeExtension
+	animationNext time.Time
+	boxExt        *extension
+	extWG         sync.WaitGroup
 
 	cols, rows int
 	comp       *compose.Compositor
@@ -784,7 +785,7 @@ func (v *view) nextDeadline() time.Duration {
 			d = min(d, t.Sub(now))
 		}
 	}
-	for _, t := range []time.Time{v.boxes.deadline(), v.gate.deadline()} {
+	for _, t := range []time.Time{v.boxes.deadline(), v.gate.deadline(), v.animationNext} {
 		if !t.IsZero() {
 			d = min(d, max(t.Sub(now), time.Millisecond))
 		}

@@ -23,17 +23,19 @@ type extension struct {
 
 // surface is a band or layer an extension opened.
 type surface struct {
-	ext    *extension
-	id     int
-	band   bool
-	bspec  ext.BandSpec
-	lspec  ext.LayerSpec
-	rect   compose.Rect // where the layout put it
-	canvas *compose.Canvas
-	spans  []spanRect
-	layer  *compose.Layer
-	dirty  bool
-	order  int
+	transparency uint8
+	animation    *playback
+	ext          *extension
+	id           int
+	band         bool
+	bspec        ext.BandSpec
+	lspec        ext.LayerSpec
+	rect         compose.Rect // where the layout put it
+	canvas       *compose.Canvas
+	spans        []spanRect
+	layer        *compose.Layer
+	dirty        bool
+	order        int
 }
 
 // extUI is the drawing and layout operations shared by native and Lua extensions.
@@ -287,8 +289,11 @@ func (u *extUI) MoveLayer(id int, l ext.LayerSpec) error {
 	}
 	l.Z, l.Modal = s.lspec.Z, s.lspec.Modal
 	s.lspec, s.dirty = l, true
-	v.layoutDirty = true
-	v.wakeLocked()
+	// The frame sampling this layer will place it before painting. Moving an overlay
+	// never changes the area available to the sessions.
+	if s.animation == nil || !s.animation.sampling {
+		v.wakeLocked()
+	}
 	return nil
 }
 
@@ -303,6 +308,7 @@ func (u *extUI) Close(id int) error {
 func (v *view) closeSurfaceLocked(x *extension, id int) {
 	for i, s := range v.surfaces {
 		if s.ext == x && s.id == id {
+			s.stopAnimation()
 			v.surfaces = append(v.surfaces[:i], v.surfaces[i+1:]...)
 			if v.focusLayer == s {
 				v.focusLayer = v.topModalLocked()

@@ -896,6 +896,59 @@ Only the embedding program can supply native code. The view offers no way to rea
 or call a service. Go callbacks run with the host's privileges, including any services the host makes available
 through closures. The Lua authorizer and budgets apply only to scripts.
 
+#### Animating a layer
+
+The view runs animations on its own clock. Each open band or layer can play one clip, which can combine several
+effects. For example, this factory opens a note at the top right. It grows and fades in together, then changes
+color. Add `time` and `github.com/nmeilick/wisp/ext/anim` to the imports above.
+
+```go
+func note(log *slog.Logger) drawn.Extension {
+	return drawn.Extension{Name: "note", Native: func(ctx context.Context, ui ext.View) (ext.Callbacks, error) {
+		const id = 1
+		spec := ext.LayerSpec{Anchor: "top-right", Cols: ext.Extent{N: 12}, Rows: ext.Extent{N: 3}}
+		if err := ui.OpenLayer(id, spec); err != nil {
+			return ext.Callbacks{}, err
+		}
+		color := "#77aaff"
+		grow := anim.Tween(350*time.Millisecond, anim.Spring, func(p float64) {
+			spec.Cols.N = anim.Cells(12, 34, p)
+			if err := ui.MoveLayer(id, spec); err != nil {
+				log.WarnContext(ctx, "cannot move note", "err", err)
+			}
+		})
+		fade := anim.Tween(180*time.Millisecond, anim.Smooth, func(p float64) {
+			if err := ui.SetOpacity(id, p); err != nil {
+				log.WarnContext(ctx, "cannot fade note", "err", err)
+			}
+		})
+		tint := anim.Tween(200*time.Millisecond, anim.Linear, func(p float64) {
+			color = anim.Color(0x77aaff, 0x68e2c3, p)
+		})
+		clip := anim.Sequence(anim.Parallel(grow, fade), tint)
+		return ext.Callbacks{Draw: func(_ int, c ext.Canvas) {
+			w, h := c.Size()
+			c.Box(1, 1, h, w, color, "rounded")
+			c.Text(2, 3, "All checks passed", color+"+bold", 0)
+		}}, ui.Animate(id, clip)
+	}}
+}
+```
+
+Calling `Animate` again on the same surface replaces the clip. Pass `anim.Clip{}` to stop at the current frame.
+Closing the surface cancels its callbacks, even when a new one reuses its ID. Use `anim.Hold` in a sequence to
+delay the next step without drawing extra frames. Clips can contain up to 256 tweens. Each sample repaints the
+surface automatically. Keep the callbacks short and use elapsed progress instead of counting frames.
+
+The view targets up to 60 frames per second with synchronized terminal output and 20 without it. It skips missed
+frames. With `Options.Motion` set to `"off"` or a slow terminal, tweens receive their final values immediately.
+Keep essential information visible in that final state.
+
+The terminal shows one character per cell. Opacity uses a stable pattern of cells to reveal the layer underneath.
+A partly visible layer keeps its whole mouse area. At zero opacity the layer no longer intercepts clicks. Fading
+a layer preserves keyboard focus, so close a modal form when the user dismisses it. Canvas tones accept RGB values
+such as `"bold+#68e2c3+bg:#131e30"`. The terminal's color settings still apply.
+
 ### Lua extensions
 
 A group's view also runs the scripts the group declares in `api.GroupSpec.Extensions`, which the server hands its

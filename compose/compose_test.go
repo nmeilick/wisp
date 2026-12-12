@@ -156,3 +156,42 @@ func TestHitTestAndPointerRouting(t *testing.T) {
 		t.Fatalf("wheel %+v %v, want the menu", h, ok)
 	}
 }
+
+func TestComposeDissolve(t *testing.T) {
+	c := New(8, 8)
+	base := filled(8, 8, "abcdefgh")
+	base.SetCursor(Cursor{X: 1, Y: 1, Visible: true})
+	c.Focus = c.Add(&Layer{Source: base, Rect: Rect{Cols: 8, Rows: 8}})
+	top := c.Add(&Layer{Source: filled(8, 8, "XXXXXXXX"), Rect: Rect{Cols: 8, Rows: 8}, Own: true})
+	for _, tt := range []struct {
+		transparency uint8
+		want         int
+	}{{0, 64}, {128, 32}, {255, 0}} {
+		top.Transparency = tt.transparency
+		f := compose(t, c)
+		painted := 0
+		for y := range 8 {
+			for x, cell := range f.Row(y) {
+				if cell.Own && cell.Text == "X" {
+					painted++
+				} else if cell != base.Row(y)[x] {
+					t.Fatalf("bad cell %+v", cell)
+				}
+			}
+		}
+		hit, ok := c.HitTest(1, 1)
+		if painted != tt.want || !ok || (hit.Layer == top) != (tt.want > 0) || f.Cursor().Visible != (tt.want == 0) {
+			t.Fatalf("transparency %d: painted %d, hit top %t, cursor %+v", tt.transparency, painted, hit.Layer == top, f.Cursor())
+		}
+	}
+	top.Source = filled(8, 8, "界界界界")
+	top.Transparency = 128
+	for y := range 8 {
+		row := compose(t, c).Row(y)
+		for x := 0; x < 8; x += 2 {
+			if row[x].Own != row[x+1].Own || row[x].Own && (row[x].Text != "界" || row[x+1].Width != Tail) {
+				t.Fatal("split a glyph")
+			}
+		}
+	}
+}

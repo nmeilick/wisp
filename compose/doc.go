@@ -7,7 +7,7 @@
 // with Clone.
 //
 // A Compositor holds Layers, each a Source shown in a rectangle of the screen at a z-order, possibly scrolled, faded
-// as a backdrop, or tinted. Compose paints them bottom to top into a frame: every layer is opaque over its rectangle,
+// as a backdrop, or tinted. Compose paints them bottom to top into a frame: layers are opaque unless given a Transparency,
 // clipped to the screen, and a wide character cut at a layer's edge, or split by a layer above it, becomes a blank. The
 // frame shows the cursor of the focused layer while no layer above covers it. HitTest and Pointer find the layer and
 // cell under the mouse.
