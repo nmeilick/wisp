@@ -823,9 +823,84 @@ A host that keeps the menu off (`NoMenu`) can still promise that the detach key 
 two presses within `drawn.DoubleTapWindow` (400 ms) send the key to the session, and a single press detaches once the
 window has passed. Another key pressed inside the window detaches at once and is not sent.
 
-Lua extensions run in the view through `Options.Extensions`; a group's view also runs the extensions the group declares
-(`api.GroupSpec.Extensions`), which the server hands its displays, except those the host passes under the same name. `Options.Authorizer` authorizes every call an extension
-makes as an `api.Action` for `Options.Principal`; without an authorizer, extensions may do whatever the service allows.
+### Native Go extensions
+
+Pass a factory in `drawn.Extension.Native` to draw in the terminal from Go. A layer floats over the session and leaves
+its size alone. A band reserves space along an edge and can resize the session. This example uses F7 to show a hint,
+expand it and dismiss it. The shell keeps the keyboard throughout.
+
+```go
+import (
+	"context"
+	"log/slog"
+
+	"github.com/nmeilick/wisp/drawn"
+	"github.com/nmeilick/wisp/ext"
+)
+
+func hint(log *slog.Logger) drawn.Extension {
+	return drawn.Extension{Name: "hint", Native: func(ctx context.Context, ui ext.View) (ext.Callbacks, error) {
+		const id = 1
+		size := 0
+		toggle := func() {
+			var err error
+			switch size {
+			case 0:
+				err = ui.OpenLayer(id, ext.LayerSpec{
+					Anchor: "top-right", Cols: ext.Extent{N: 24}, Rows: ext.Extent{N: 1},
+				})
+			case 1:
+				err = ui.MoveLayer(id, ext.LayerSpec{
+					Anchor: "bottom", Cols: ext.Extent{N: 80, Percent: true}, Rows: ext.Extent{N: 4},
+				})
+			case 2:
+				err = ui.Close(id)
+			}
+			if err != nil {
+				log.WarnContext(ctx, "cannot change the hint", "err", err)
+				return
+			}
+			size = (size + 1) % 3
+		}
+		return ext.Callbacks{
+			Bindings: map[string]func(){"F7": toggle},
+			Draw: func(_ int, c ext.Canvas) {
+				if size == 1 {
+					c.Text(1, 1, "F7 for details", "accent", 0)
+					return
+				}
+				w, h := c.Size()
+				c.Box(1, 1, h, w, "border", "rounded")
+				c.Text(2, 3, "The shell still has the keyboard. F7 closes this.", "plain", 0)
+			},
+		}, nil
+	}}
+}
+```
+
+Set `Extensions: []drawn.Extension{hint(log)}` in the options passed to `drawn.Attach`. Send logs somewhere other
+than the terminal being drawn. A view can run both Go and Lua extensions. Give each entry a name and either
+`Native` or `Modules`. A host entry takes precedence over a group script of the same name.
+
+The factory runs once per view. Callbacks run one at a time on the drawing loop. Keep them short. For work in
+another goroutine, publish the result through a channel or synchronized state and call `ui.Redraw()`. The view
+combines pending redraw requests and calls `Update` before painting. Only `Redraw` is safe outside a callback.
+Stop background work when the factory's context ends. The view then calls `Close` once.
+
+`Update` receives the front session's identity, cursor, writer status, alternate screen and hidden input flags.
+Use these to hide a hint over an editor, for example. A focused layer receives named keys and bracketed paste.
+Open a modal layer for a form, or give a layer focus with `ui.Focus("", id)`. The detach key closes the top modal
+layer and calls `LayerClosed`. The view waits for the terminal to show the focus change before forwarding typing again.
+
+Only the embedding program can supply native code. The view offers no way to read screen text, type into a session
+or call a service. Go callbacks run with the host's privileges, including any services the host makes available
+through closures. The Lua authorizer and budgets apply only to scripts.
+
+### Lua extensions
+
+A group's view also runs the scripts the group declares in `api.GroupSpec.Extensions`, which the server hands its
+displays. `Options.Authorizer` authorizes every call a script makes as an `api.Action` for `Options.Principal`.
+Without an authorizer, scripts may do whatever the service allows.
 `input.person` applies here as everywhere (see Scoped access). A group's extensions mark their input batches, and
 the keys they pass to a member, as a display's (`Batch.Display`), so the server applies the group's
 `GroupPolicy.Type` to them. The person's own typing in the view goes through unmarked member attaches and is never
@@ -852,6 +927,8 @@ drawn.Options{
 	}},
 }
 ```
+
+### Boxes
 
 Boxes are sessions started with `api.Spec.Over` over another session. Keys are held back until the person's terminal
 has shown the box; the backdrop is frozen by default (`OverSpec.Backdrop`); `OverSpec.Unseen` ends a box nobody saw in

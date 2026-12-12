@@ -9,13 +9,13 @@ import (
 
 	"github.com/nmeilick/wisp/api"
 	"github.com/nmeilick/wisp/compose"
-	lua "github.com/nmeilick/wisp/ext/lua"
+	"github.com/nmeilick/wisp/ext"
 )
 
-// extension is one Lua extension running in the view.
+// extension is one extension running in the view.
 type extension struct {
 	name    string
-	rt      *lua.Runtime
+	rt      viewRuntime
 	builtin bool // the built-in box frame script, which draws frames for extensions that draw none
 	frames  bool // the extension draws box frames itself
 	local   bool // a built-in of the view (the layout, the rail), which binds no window keys
@@ -26,8 +26,8 @@ type surface struct {
 	ext    *extension
 	id     int
 	band   bool
-	bspec  lua.BandSpec
-	lspec  lua.LayerSpec
+	bspec  ext.BandSpec
+	lspec  ext.LayerSpec
 	rect   compose.Rect // where the layout put it
 	canvas *compose.Canvas
 	spans  []spanRect
@@ -36,8 +36,7 @@ type surface struct {
 	order  int
 }
 
-// extUI is the lua.UI of one extension: the view as that extension sees it. Its methods run on the extension's
-// goroutine and take the view's lock only briefly.
+// extUI is the drawing and layout operations shared by native and Lua extensions.
 type extUI struct {
 	v *view
 	x *extension
@@ -51,11 +50,11 @@ func (u *extUI) Window() (int, int) {
 	return u.v.winCols, u.v.winRows
 }
 
-func (u *extUI) Area() lua.Rect {
+func (u *extUI) Area() ext.Rect {
 	u.v.mu.Lock()
 	defer u.v.mu.Unlock()
 	a := u.v.areaShared
-	return lua.Rect{Col: a.X + 1, Row: a.Y + 1, Cols: a.Cols, Rows: a.Rows}
+	return ext.Rect{Col: a.X + 1, Row: a.Y + 1, Cols: a.Cols, Rows: a.Rows}
 }
 
 func (u *extUI) Width(text string) int { return compose.TextWidth(text) }
@@ -66,7 +65,20 @@ func (u *extUI) Icon(name string) string {
 	return u.v.themeShared.Icon(name)
 }
 
-func (u *extUI) Place(member string, p lua.Placement) error {
+func validExtents(es ...ext.Extent) bool {
+	for _, e := range es {
+		if e.N < 0 || e.N > 10000 || e.Percent && e.N > 100 {
+			return false
+		}
+	}
+	return true
+}
+
+func (u *extUI) Place(member string, p ext.Placement) error {
+	if !validExtents(p.Col, p.Row, p.Cols, p.Rows) || p.LastRows < 0 || p.LastRows > 1000 ||
+		p.Resize != "" && p.Resize != "auto" && p.Resize != "keep" {
+		return errors.New("invalid member placement")
+	}
 	v := u.v
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -93,7 +105,7 @@ func (u *extUI) Place(member string, p lua.Placement) error {
 	}
 	v.places[member] = p
 	v.layoutDirty = true
-	v.placing = true
+	v.placing = u.x
 	v.wakeLocked()
 	return nil
 }
@@ -110,7 +122,7 @@ func (u *extUI) Unplace(member string) error {
 		delete(v.memberIDs, member)
 	}
 	v.layoutDirty = true
-	v.placing = true
+	v.placing = u.x
 	v.wakeLocked()
 	return nil
 }
@@ -186,10 +198,40 @@ func (u *extUI) PassKey(key string) error {
 	return nil
 }
 
-func (u *extUI) OpenBand(id int, b lua.BandSpec) error {
+func (u *extUI) checkIDLocked(id int) error {
+	if id <= 0 {
+		return errors.New("a surface ID must be positive")
+	}
+	count := 0
+	for _, s := range u.v.surfaces {
+		if s.ext == u.x {
+			if s.id == id {
+				return fmt.Errorf("surface %d is already open", id)
+			}
+			count++
+		}
+	}
+	if count >= 64 {
+		return errors.New("an extension has at most 64 bands and layers")
+	}
+	return nil
+}
+
+func (u *extUI) OpenBand(id int, b ext.BandSpec) error {
+	switch b.Edge {
+	case "top", "bottom", "left", "right":
+	default:
+		return fmt.Errorf("unknown band edge %q", b.Edge)
+	}
+	if b.Size < 1 || b.Size > 1000 {
+		return errors.New("a band's size is 1 to 1000 cells")
+	}
 	v := u.v
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	if err := u.checkIDLocked(id); err != nil {
+		return err
+	}
 	v.order++
 	v.surfaces = append(v.surfaces, &surface{ext: u.x, id: id, band: true, bspec: b, dirty: true, order: v.order,
 		layer: &compose.Layer{Own: true}})
@@ -198,14 +240,30 @@ func (u *extUI) OpenBand(id int, b lua.BandSpec) error {
 	return nil
 }
 
-func (u *extUI) OpenLayer(id int, l lua.LayerSpec) error {
+func validLayer(l ext.LayerSpec) bool {
+	switch l.Anchor {
+	case "", "center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right":
+		return validExtents(l.Col, l.Row, l.Cols, l.Rows)
+	}
+	return false
+}
+
+func (u *extUI) OpenLayer(id int, l ext.LayerSpec) error {
+	if !validLayer(l) {
+		return errors.New("invalid layer geometry")
+	}
 	v := u.v
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.boxKeys && l.Modal {
 		return errBoxKeys
 	}
+	if err := u.checkIDLocked(id); err != nil {
+		return err
+	}
 	v.order++
+	// Painting and dismissing stacked modals must agree on which one is on top.
+	l.Z = min(max(l.Z, 0), 999)
 	s := &surface{ext: u.x, id: id, lspec: l, dirty: true, order: v.order, layer: &compose.Layer{Own: true}}
 	v.surfaces = append(v.surfaces, s)
 	if l.Modal {
@@ -216,7 +274,7 @@ func (u *extUI) OpenLayer(id int, l lua.LayerSpec) error {
 	return nil
 }
 
-func (u *extUI) MoveLayer(id int, l lua.LayerSpec) error {
+func (u *extUI) MoveLayer(id int, l ext.LayerSpec) error {
 	v := u.v
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -224,6 +282,10 @@ func (u *extUI) MoveLayer(id int, l lua.LayerSpec) error {
 	if s == nil || s.band {
 		return fmt.Errorf("no layer %d", id)
 	}
+	if !validLayer(l) {
+		return errors.New("invalid layer geometry")
+	}
+	l.Z, l.Modal = s.lspec.Z, s.lspec.Modal
 	s.lspec, s.dirty = l, true
 	v.layoutDirty = true
 	v.wakeLocked()
@@ -234,8 +296,13 @@ func (u *extUI) Close(id int) error {
 	v := u.v
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	v.closeSurfaceLocked(u.x, id)
+	return nil
+}
+
+func (v *view) closeSurfaceLocked(x *extension, id int) {
 	for i, s := range v.surfaces {
-		if s.ext == u.x && s.id == id {
+		if s.ext == x && s.id == id {
 			v.surfaces = append(v.surfaces[:i], v.surfaces[i+1:]...)
 			if v.focusLayer == s {
 				v.focusLayer = v.topModalLocked()
@@ -243,10 +310,26 @@ func (u *extUI) Close(id int) error {
 			v.closed = append(v.closed, s)
 			v.layoutDirty = true
 			v.wakeLocked()
-			return nil
+			return
 		}
 	}
-	return nil
+}
+
+// dismissModal removes the layer and returns focus before telling its owner, which may reuse the ID.
+func (v *view) dismissModal() bool {
+	v.mu.Lock()
+	modal := v.topModalLocked()
+	if modal != nil {
+		v.closeSurfaceLocked(modal.ext, modal.id)
+	}
+	v.mu.Unlock()
+	if modal == nil {
+		return false
+	}
+	if err := modal.ext.rt.LayerClosed(v.ctx, modal.id); err != nil {
+		v.log.Debug("closing a layer failed", "err", err)
+	}
+	return true
 }
 
 func (u *extUI) CustomBoxFrames(on bool) {
@@ -260,19 +343,23 @@ func (u *extUI) CustomBoxFrames(on bool) {
 }
 
 func (u *extUI) Redraw() {
+	u.invalidate()
+	u.v.wakeUp()
+}
+
+func (u *extUI) invalidate() {
 	v := u.v
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.placing {
+	if v.placing == u.x {
 		// The callback that placed members ended: framed panes take their sizes now, once.
-		v.placing, v.replaceDue = false, time.Time{}
+		v.placing, v.replaceDue = nil, time.Time{}
 	}
 	for _, s := range v.surfaces {
 		if s.ext == u.x {
 			s.dirty = true
 		}
 	}
-	v.wakeLocked()
 }
 
 func (v *view) surfaceLocked(x *extension, id int) *surface {

@@ -253,14 +253,7 @@ func (v *view) menuAction(key string, now time.Time) {
 			v.pressBoxes(now.Add(quietPress))
 		}
 	case "c":
-		v.mu.Lock()
-		modal := v.topModalLocked()
-		v.mu.Unlock()
-		if modal != nil {
-			if err := modal.ext.rt.LayerClosed(v.ctx, modal.id); err != nil {
-				v.log.Debug("closing a layer failed", "err", err)
-			}
-		}
+		v.dismissModal()
 	case "d":
 		if v.o.NoDetach && p != nil && p.isWriter() {
 			v.setNotice("detach is disabled here")

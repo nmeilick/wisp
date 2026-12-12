@@ -2,13 +2,16 @@
 // the launcher, and (in subpackages) sweeps across terminal sizes and the start file.
 //
 // A drawn view never passes a program's output through. It follows each session it shows with a replica (package
-// replica), stacks the sessions' pictures, the extensions' bands and layers (package ext/lua), the boxes, and its own
+// replica), stacks the sessions' pictures, the extensions' bands and layers (package ext), the boxes, and its own
 // menu and bar in a compositor (package compose), and writes only what changed. The person's keys are decoded into
 // the key names extensions use ("Enter", "Ctrl-C", "S-Tab") and passed to the session in front as its writer. The
 // view draws on the terminal's normal screen where it can, so rows that leave the session's screen land in the
 // terminal's own scrollback, and passes on the bell, notifications, and clipboard writes the programs send. After the
 // keys move to another session or an extension's layer, keys are dropped until the terminal confirmed the move with a
 // cursor report (the focus gate).
+//
+// Hosts can register trusted Go extensions with Extension.Native alongside Lua scripts. Each receives only
+// view operations and the events it subscribes to. The host owns any further access to session data or services.
 //
 // The detach key opens the menu, a card above the bar with its keys in columns (d detach, r/w read-only or take
 // control, p pager, / copy mode, which searches and copies the history, y copy the screen, R record, m mark, b bar,

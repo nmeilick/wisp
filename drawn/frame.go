@@ -10,6 +10,7 @@ import (
 
 	"github.com/nmeilick/wisp/api"
 	"github.com/nmeilick/wisp/compose"
+	"github.com/nmeilick/wisp/ext"
 	lua "github.com/nmeilick/wisp/ext/lua"
 )
 
@@ -40,19 +41,17 @@ func (v *view) frame() error {
 	v.boxKeys = v.boxes.keyboard()
 	want := v.wantFront
 	v.wantFront = ""
-	closed := v.closed
-	v.closed = nil
-	focus := v.focusLayer
 	v.mu.Unlock()
 	if want != "" && want != v.front {
 		v.switchFront(want)
 	}
-	if focus != v.gateLayer {
-		if v.o.launcher == nil {
-			v.gate.move(now.Sub(v.personAt) < personWindow, v.gateLayer != nil, focus != nil, now)
-		}
-		v.gateLayer = focus
-	}
+	v.updateNative()
+	v.mu.Lock()
+	closed := v.closed
+	v.closed = nil
+	focus := v.focusLayer
+	v.mu.Unlock()
+	v.syncLayerFocus(focus, now)
 	for _, s := range closed {
 		v.comp.Remove(s.layer)
 	}
@@ -89,6 +88,15 @@ func (v *view) frame() error {
 		}
 	}
 	return nil
+}
+
+func (v *view) syncLayerFocus(focus *surface, now time.Time) {
+	if focus != v.gateLayer {
+		if v.o.launcher == nil {
+			v.gate.move(now.Sub(v.personAt) < personWindow, v.gateLayer != nil, focus != nil, now)
+		}
+		v.gateLayer = focus
+	}
 }
 
 // draw lays out the window, composes, and returns what brings the terminal up to date, with the rows that left the
@@ -278,7 +286,7 @@ func (v *view) layout() {
 	v.areaShared = area
 	for _, s := range v.surfaces {
 		if !s.band {
-			v.placeSurface(s, layerRect(s.lspec, area), zLayer+min(max(s.lspec.Z, 0), 999))
+			v.placeSurface(s, layerRect(s.lspec, area), zLayer+s.lspec.Z)
 		}
 	}
 	dirty := v.layoutDirty
@@ -323,7 +331,7 @@ func (v *view) placeSurface(s *surface, r compose.Rect, z int) {
 }
 
 // layerRect resolves a layer's place in the area.
-func layerRect(l lua.LayerSpec, area compose.Rect) compose.Rect {
+func layerRect(l ext.LayerSpec, area compose.Rect) compose.Rect {
 	cols, rows := extent(l.Cols, area.Cols, area.Cols), extent(l.Rows, area.Rows, area.Rows)
 	cols, rows = min(cols, area.Cols), min(rows, area.Rows)
 	x, y := extent(l.Col, area.Cols, 1)-1, extent(l.Row, area.Rows, 1)-1
@@ -362,7 +370,7 @@ func containsWord(s, w string) bool {
 }
 
 // extent resolves a coordinate or size against a whole; zero takes def.
-func extent(e lua.Extent, whole, def int) int {
+func extent(e ext.Extent, whole, def int) int {
 	switch {
 	case e.N == 0:
 		return def
@@ -374,7 +382,7 @@ func extent(e lua.Extent, whole, def int) int {
 
 // paneRect returns where a member's terminal shows: its placement (inside its frame, when it has one), or the whole
 // area for the member in front.
-func (v *view) paneRect(member string, pl lua.Placement, placed bool) compose.Rect {
+func (v *view) paneRect(member string, pl ext.Placement, placed bool) compose.Rect {
 	r := v.placedRect(pl, placed)
 	if placed && pl.Frame {
 		r, _ = inset(r)
@@ -383,7 +391,7 @@ func (v *view) paneRect(member string, pl lua.Placement, placed bool) compose.Re
 }
 
 // placedRect returns the rectangle of a placement in the area, or the whole area.
-func (v *view) placedRect(pl lua.Placement, placed bool) compose.Rect {
+func (v *view) placedRect(pl ext.Placement, placed bool) compose.Rect {
 	a := v.area
 	if !placed {
 		return a
@@ -415,12 +423,12 @@ func lastRowsTop(c *compose.Canvas, n int) int {
 
 // placePanes shows the placed members, or the member in front alone, and fits their sessions to their rectangles.
 // With hold, framed panes keep their sessions' sizes; it reports false when it held one back.
-func (v *view) placePanes(places map[string]lua.Placement, dirty, hold bool) bool {
+func (v *view) placePanes(places map[string]ext.Placement, dirty, hold bool) bool {
 	shown := map[api.ID]bool{}
 	framed := map[string]compose.Rect{}
 	held := false
 	frontID := v.members[v.front].ID
-	show := func(member string, pl lua.Placement, placed bool) {
+	show := func(member string, pl ext.Placement, placed bool) {
 		in, ok := v.members[member]
 		if !ok {
 			return
@@ -487,7 +495,7 @@ func (v *view) placePanes(places map[string]lua.Placement, dirty, hold bool) boo
 	v.customLayout = len(places) > 0 && (len(places) != 1 || !front || pl.Frame || pl.LastRows > 0 || pl.Resize == "keep" ||
 		v.placedRect(pl, true) != v.area)
 	if len(places) == 0 {
-		show(v.front, lua.Placement{}, false)
+		show(v.front, ext.Placement{}, false)
 	} else {
 		for m, pl := range places {
 			show(m, pl, true)
@@ -528,7 +536,7 @@ func (v *view) drawSurfaces() {
 	v.mu.Unlock()
 	for _, s := range todo {
 		c := compose.NewCanvas(s.rect.Cols, s.rect.Rows)
-		lc := &luaCanvas{c: c, tones: v.tones()}
+		lc := &extCanvas{c: c, tones: v.tones()}
 		if err := s.ext.rt.Draw(v.ctx, s.id, lc); err != nil {
 			v.log.Debug("an extension's draw failed", "extension", s.ext.name, "err", err)
 		}
@@ -691,7 +699,7 @@ func (v *view) hideBoxes() {
 
 // drawFrame paints a box's frame with the extension that draws box frames, else with the built-in script.
 func (v *view) drawFrame(x *clientBox, c *compose.Canvas) {
-	info := lua.BoxInfo{Title: x.title, Grab: string(x.grab), Phase: x.phase.String()}
+	info := ext.BoxInfo{Title: x.title, Grab: string(x.grab), Phase: x.phase.String()}
 	cols, rows := c.Size()
 	info.Cols, info.Rows = cols-2, rows-2
 	state := "accent"
@@ -723,7 +731,7 @@ func (v *view) drawFrame(x *clientBox, c *compose.Canvas) {
 			info.Count = strconv.Itoa(at) + " of " + strconv.Itoa(of)
 		}
 	}
-	lc := &luaCanvas{c: c, tones: v.tones(), state: state}
+	lc := &extCanvas{c: c, tones: v.tones(), state: state}
 	var drawer *extension
 	v.mu.Lock()
 	for _, e := range v.exts {
@@ -732,19 +740,20 @@ func (v *view) drawFrame(x *clientBox, c *compose.Canvas) {
 		}
 	}
 	v.mu.Unlock()
-	if drawer == nil {
-		if v.boxExt == nil {
-			x, err := v.newExtension("box", []lua.Module{{Name: "box", Source: lua.BoxSource()}}, true)
-			if err != nil {
-				v.log.Warn("the built-in box frame script failed", "err", err)
-			}
-			v.boxExt = x
-		}
-		drawer = v.boxExt
-	}
 	if drawer != nil {
-		ok, err := drawer.rt.DrawBoxFrame(v.ctx, lc, info)
-		if ok && err == nil {
+		if ok, err := drawer.rt.DrawBoxFrame(v.ctx, lc, info); ok && err == nil {
+			return
+		}
+	}
+	if v.boxExt == nil {
+		builtin, err := v.newExtension("box", []lua.Module{{Name: "box", Source: lua.BoxSource()}}, true)
+		if err != nil {
+			v.log.Warn("the built-in box frame script failed", "err", err)
+		}
+		v.boxExt = builtin
+	}
+	if v.boxExt != nil {
+		if ok, err := v.boxExt.rt.DrawBoxFrame(v.ctx, lc, info); ok && err == nil {
 			return
 		}
 	}

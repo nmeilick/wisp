@@ -14,20 +14,20 @@ type spanRect struct {
 	cols     int
 }
 
-// luaCanvas is the lua.Canvas of one band, layer, or box frame during one Draw call: a compose.Canvas that records
+// extCanvas is the ext.Canvas of one band, layer, or box frame during one Draw call: a compose.Canvas that records
 // its clickable spans.
-type luaCanvas struct {
+type extCanvas struct {
 	c     *compose.Canvas
 	tones *tones
 	spans []spanRect
 	state string // the tone word "state" of a box frame
 }
 
-func (lc *luaCanvas) Size() (int, int) { return lc.c.Size() }
+func (lc *extCanvas) Size() (int, int) { return lc.c.Size() }
 
-func (lc *luaCanvas) Width(text string) int { return compose.TextWidth(text) }
+func (lc *extCanvas) Width(text string) int { return compose.TextWidth(text) }
 
-func (lc *luaCanvas) Text(row, col int, text, tone string, span int) int {
+func (lc *extCanvas) Text(row, col int, text, tone string, span int) int {
 	st := lc.tones.style(tone, lc.state)
 	end := lc.c.Text(col-1, row-1, text, st)
 	if span > 0 && end > col-1 {
@@ -36,7 +36,7 @@ func (lc *luaCanvas) Text(row, col int, text, tone string, span int) int {
 	return end + 1
 }
 
-func (lc *luaCanvas) Box(row, col, rows, cols int, tone, kind string) {
+func (lc *extCanvas) Box(row, col, rows, cols int, tone, kind string) {
 	th := lc.tones.theme
 	b := th.Frame(kind == "heavy")
 	if kind == "dashed" {
@@ -45,7 +45,7 @@ func (lc *luaCanvas) Box(row, col, rows, cols int, tone, kind string) {
 	lc.c.Border(compose.Rect{X: col - 1, Y: row - 1, Cols: cols, Rows: rows}, b, lc.tones.style(tone, lc.state))
 }
 
-func (lc *luaCanvas) Fill(row, col, rows, cols int, tone string, ch rune) {
+func (lc *extCanvas) Fill(row, col, rows, cols int, tone string, ch rune) {
 	s := " "
 	if ch != 0 {
 		s = string(ch)

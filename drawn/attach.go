@@ -11,6 +11,7 @@ import (
 	"github.com/nmeilick/wisp"
 	"github.com/nmeilick/wisp/api"
 	"github.com/nmeilick/wisp/compose"
+	"github.com/nmeilick/wisp/ext"
 	lua "github.com/nmeilick/wisp/ext/lua"
 )
 
@@ -130,15 +131,15 @@ type Options struct {
 	AssistantKeys AssistantKeys
 
 	// Extensions run in the view and draw around the sessions, such as a group's bars and menus. A group's view also
-	// runs the extensions the group declares (api.GroupSpec.Extensions), except those named here. Each runs scoped
-	// to the group (or, without Group, to the session) with Authorizer deciding its calls as Principal.
+	// runs the extensions the group declares (api.GroupSpec.Extensions), except those named here. Lua extensions run scoped
+	// to the group or single session. Native extensions run as part of the host application.
 	Extensions []Extension
-	// Authorizer decides the extensions' calls; nil allows them everything the service allows.
+	// Authorizer decides Lua extensions' calls; nil allows them everything the service allows.
 	Authorizer wisp.Authorizer
 	Principal  api.Principal
-	// State keeps the extensions' wisp.state across views; nil keeps it for this view only.
+	// State keeps Lua extensions' wisp.state across views; nil keeps it for this view only.
 	State func(extension string) lua.StateStore
-	// OnExtensionDisabled, when set, is called once for each extension the view disables for breaking its budgets
+	// OnExtensionDisabled, when set, is called once for each Lua extension the view disables for breaking its budgets
 	// (err matches lua.ErrDisabled, and lua.ErrTimeBudget or lua.ErrMemoryBudget for the cause). It runs on a
 	// goroutine of its own, and Attach waits for it before it returns, so it must not wait for Attach. Either way
 	// the view shows a notice that names the extension.
@@ -285,10 +286,12 @@ const (
 	PassLinks
 )
 
-// Extension is one Lua extension for a drawn view.
+// Extension registers one extension for a drawn view. Supply either Lua Modules or a Native factory.
+// Native runs trusted Go code compiled into the host, outside the Lua sandbox and authorizer.
 type Extension struct {
 	Name    string
 	Modules []lua.Module
+	Native  ext.Native
 
 	// local marks a built-in extension of the view (the layout and the rail): it stays off the group's topics.
 	local bool
@@ -371,6 +374,17 @@ func Attach(ctx context.Context, svc wisp.Service, t Terminal, o Options) (Resul
 	case "", BarBottom, BarTop, BarPill:
 	default:
 		return Result{}, fmt.Errorf("drawn: unknown bar position %q", o.BarPosition)
+	}
+	for _, e := range o.Extensions {
+		if e.Native == nil {
+			continue
+		}
+		if err := api.CheckName(e.Name); err != nil {
+			return Result{}, fmt.Errorf("drawn: native extension name: %w", err)
+		}
+		if len(e.Modules) != 0 {
+			return Result{}, fmt.Errorf("drawn: extension %q has both Native and Modules", e.Name)
+		}
 	}
 	if err := checkLook(o); err != nil {
 		return Result{}, err

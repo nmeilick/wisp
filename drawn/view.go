@@ -14,6 +14,7 @@ import (
 	"github.com/nmeilick/wisp"
 	"github.com/nmeilick/wisp/api"
 	"github.com/nmeilick/wisp/compose"
+	"github.com/nmeilick/wisp/ext"
 	lua "github.com/nmeilick/wisp/ext/lua"
 	"github.com/nmeilick/wisp/internal/reopen"
 )
@@ -62,7 +63,7 @@ type view struct {
 	areaShared   compose.Rect
 	boxKeys      bool
 	memberIDs    map[string]api.ID // member name ("" for a single session) to its session
-	places       map[string]lua.Placement
+	places       map[string]ext.Placement
 	focusLayer   *surface
 	wantFront    string
 	frontShared  string
@@ -71,12 +72,13 @@ type view struct {
 	closed       []*surface // closed by their extension; their layers leave the compositor
 	order        int
 	layoutDirty  bool
-	replaceDue   time.Time // the area changed under framed panes: they are not resized until placed again or then
-	placing      bool      // an extension's callback placed members; Redraw at its end lets framed panes resize
+	replaceDue   time.Time  // the area changed under framed panes: they are not resized until placed again or then
+	placing      *extension // its callback placed members; Redraw at its end lets framed panes resize
 	wake         chan struct{}
 
 	notes  chan note
 	exts   []*extension
+	native []*nativeExtension
 	boxExt *extension
 	extWG  sync.WaitGroup
 
@@ -184,7 +186,7 @@ func newView(ctx context.Context, svc wisp.Service, con *Console, o Options) (*v
 	vctx, cancel := context.WithCancel(ctx)
 	v := &view{
 		ctx: vctx, cancel: cancel, svc: svc, con: con, o: o, log: o.Logger, label: o.Label, detach: name,
-		memberIDs: map[string]api.ID{}, places: map[string]lua.Placement{}, wake: make(chan struct{}, 1),
+		memberIDs: map[string]api.ID{}, places: map[string]ext.Placement{}, wake: make(chan struct{}, 1),
 		notes: make(chan note, 64), panes: map[api.ID]*pane{}, members: map[string]api.SessionInfo{},
 		barLayer: &compose.Layer{Own: true, Z: zLine}, lineLayer: &compose.Layer{Own: true, Z: zLine},
 		menuLayer: &compose.Layer{Own: true, Z: zMenu}, cardLayer: &compose.Layer{Own: true, Z: zMenu, Hidden: true},
@@ -540,11 +542,14 @@ func (v *view) newExtension(name string, mods []lua.Module, builtin bool) (*exte
 // startExtension starts e in the view; builtin marks the box frame script, which reaches no session.
 func (v *view) startExtension(e Extension, builtin bool) (*extension, error) {
 	name, mods := e.Name, e.Modules
+	x := &extension{name: name, builtin: builtin, local: e.local}
+	if e.Native != nil {
+		return v.startNative(x, e.Native)
+	}
 	auth := v.o.Authorizer
 	if auth == nil {
 		auth = allowAll{}
 	}
-	x := &extension{name: name, builtin: builtin, local: e.local}
 	cfg := lua.Config{
 		Name: name, Modules: mods, Service: v.svc, Authorizer: auth, Principal: v.o.Principal,
 		UI: &extUI{v: v, x: x}, Logger: v.log, Front: v.front,
@@ -664,6 +669,9 @@ func (v *view) paneFor(id api.ID, member string) (*pane, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A switch during layout can open a pane after this frame refreshed the others.
+	// Its first picture and mode must be available together, before extensions draw.
+	p.refresh()
 	v.panes[id] = p
 	return p, nil
 }
@@ -788,6 +796,7 @@ func (v *view) setSize(cols, rows int) {
 	cols, rows = max(cols, 1), max(rows, 1)
 	v.cols, v.rows = cols, rows
 	if v.comp == nil {
+		v.areaShared = compose.Rect{Cols: cols, Rows: rows}
 		v.comp = compose.New(cols, rows)
 		v.scr = compose.NewScreen(cols, rows)
 		v.scr.NoLinks = v.o.Withhold&PassLinks != 0
@@ -862,6 +871,11 @@ func (v *view) closeAll() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	v.cancel()
+	for _, n := range v.native {
+		if n.cb.Close != nil {
+			n.cb.Close()
+		}
+	}
 	for id, p := range v.panes {
 		p.close(ctx)
 		delete(v.panes, id)
@@ -1350,13 +1364,16 @@ func (v *view) handle(ev event, now time.Time) {
 		v.syncBoxKeys()
 		return
 	}
+	// A callback can change focus halfway through a single read. Gate the next event before
+	// it can reach a different recipient, even if the new picture has yet to be drawn.
+	v.mu.Lock()
+	focus := v.focusLayer
+	v.mu.Unlock()
+	v.syncLayerFocus(focus, now)
 	if ev.kind == evKey && ev.release {
 		// Releases follow their press without counting as typing: to the box that has the keys and got keys, else
 		// to the session in front when nothing else has them.
 		x := v.boxes.open
-		v.mu.Lock()
-		focus := v.focusLayer
-		v.mu.Unlock()
 		switch {
 		case x != nil && x.phase == phaseKeys && x.keyed:
 			v.sendTo(x.pane, ev)
@@ -1387,9 +1404,6 @@ func (v *view) handle(ev event, now time.Time) {
 		v.wakeUp()
 		return
 	}
-	v.mu.Lock()
-	focus := v.focusLayer
-	v.mu.Unlock()
 	if ev.kind == evMouse {
 		v.mouseEvent(ev)
 		return
@@ -1477,13 +1491,7 @@ func (v *view) pressDetach(now time.Time) {
 	if v.pressBoxes(now) {
 		return
 	}
-	v.mu.Lock()
-	modal := v.topModalLocked()
-	v.mu.Unlock()
-	if modal != nil {
-		if err := modal.ext.rt.LayerClosed(v.ctx, modal.id); err != nil {
-			v.log.Debug("closing a layer failed", "err", err)
-		}
+	if v.dismissModal() {
 		return
 	}
 	if v.o.NoMenu {

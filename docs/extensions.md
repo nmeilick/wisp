@@ -1,6 +1,7 @@
 # Writing wisp extensions
 
-An extension is a Lua 5.4 program that runs inside wisp's drawn view, the full-screen picture that `wisp attach` shows.
+This guide covers Lua 5.4 extensions in wisp's drawn view, the full-screen picture that `wisp attach` shows.
+Hosts that embed wisp can also [draw extensions in Go](embedding.md#native-go-extensions).
 Extensions draw bands beside the sessions and layers over them, bind keys and actions, react to what the sessions do,
 talk to a group's controllers over topics, and act on the sessions within the limits the group's policy sets. They run
 in a sandbox with time and memory budgets, so a broken extension cannot hang the view.

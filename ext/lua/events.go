@@ -11,6 +11,7 @@ import (
 	rt "github.com/arnodel/golua/runtime"
 
 	"github.com/nmeilick/wisp/api"
+	"github.com/nmeilick/wisp/ext"
 )
 
 // eventNames are the events wisp.on accepts.
@@ -223,9 +224,7 @@ func (x *Runtime) luaAction(t *rt.Thread, c *rt.GoCont) (rt.Cont, error) {
 }
 
 // PaletteAction is an action an extension offers in the view's command palette: wisp.action with a palette label.
-type PaletteAction struct {
-	ID, Label string
-}
+type PaletteAction = ext.PaletteAction
 
 // paletteLabel keeps a palette label to one line of printable text of at most 64 runes.
 func paletteLabel(s string) string {
